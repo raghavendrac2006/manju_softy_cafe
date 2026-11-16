@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Pencil, Check } from "lucide-react";
 import { getShopTemplate, type ShopTemplate } from "@/data/shopTemplates";
 import { useShopStore } from "@/lib/shop-store";
@@ -20,6 +20,9 @@ export const Route = createFileRoute("/shop/$type")({
   }),
   component: ShopPage,
 });
+
+const BIG_BUTTON =
+  "flex h-16 w-full items-center justify-center gap-2 rounded-2xl text-xl font-bold shadow-soft transition active:scale-[0.98]";
 
 function ShopPage() {
   const { type } = Route.useParams();
@@ -46,32 +49,58 @@ function ShopPage() {
           <Pencil className="size-6" />
         </button>
       </section>
-      <section className="space-y-4">
-        <h2 className="text-xl font-bold">Your items</h2>
-        <ul className="space-y-3">
-          {template.items.map((item) => (
-            <li key={item.id} className="flex min-h-16 items-center justify-between rounded-2xl bg-card px-5 py-4 shadow-soft">
-              <span className="text-xl font-medium">{item.name}</span>
-              <span className="text-xl font-bold text-primary">₹{item.price}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ItemsSection template={template} onEdit={() => setEditing(true)} />
     </div>
   );
 }
 
-function SetupForm({ template, onDone }: { template: ShopTemplate; onDone: () => void }) {
+export function ItemsSection({ template, onEdit }: { template: ShopTemplate; onEdit: () => void }) {
+  if (template.items.length === 0) return <EmptyItems template={template} onEdit={onEdit} />;
+  return (
+    <section className="space-y-4">
+      <h2 className="text-xl font-bold">Your items</h2>
+      <ul className="space-y-3">
+        {template.items.map((item) => (
+          <li key={item.id} className="flex min-h-16 items-center justify-between rounded-2xl bg-card px-5 py-4 shadow-soft">
+            <span className="text-xl font-medium">{item.name}</span>
+            <span className="text-xl font-bold text-primary">₹{item.price}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function EmptyItems({ template, onEdit }: { template: ShopTemplate; onEdit: () => void }) {
+  const Icon = template.icon;
+  return (
+    <section className="rounded-3xl border-2 border-dashed border-input bg-card p-6 text-center shadow-soft">
+      <span className={`tile-icon tile-${template.id} mx-auto grid size-16 place-items-center rounded-2xl`}>
+        <Icon className="size-8" />
+      </span>
+      <h2 className="mt-5 text-2xl font-bold">No items yet</h2>
+      <p className="mt-2 text-lg text-muted-foreground">
+        Your list is empty for now. Have a look at your shop details and you're good to go.
+      </p>
+      <button onClick={onEdit} className={`${BIG_BUTTON} mt-6 bg-primary text-primary-foreground`}>
+        <Pencil className="size-6" /> Edit shop details
+      </button>
+    </section>
+  );
+}
+
+export function SetupForm({ template, onDone }: { template: ShopTemplate; onDone: () => void }) {
   const { settings, saveSettings } = useShopStore();
   const existing = settings[template.id];
   const [shopName, setShopName] = useState(existing?.shopName ?? "");
   const [upiId, setUpiId] = useState(existing?.upiId ?? "");
   const [error, setError] = useState("");
   const Icon = template.icon;
+  const canSave = shopName.trim().length > 0 && upiId.trim().length > 0;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!shopName.trim()) return setError("Please enter your shop name.");
+    if (!canSave) return;
     if (!/^[\w.\-]+@[\w]+$/.test(upiId.trim())) return setError("Enter a valid UPI ID, like name@bank.");
     saveSettings(template.id, { shopName: shopName.trim(), upiId: upiId.trim() });
     onDone();
@@ -86,24 +115,58 @@ function SetupForm({ template, onDone }: { template: ShopTemplate; onDone: () =>
         <h1 className="font-display text-3xl font-bold">Set up your {template.name}</h1>
         <p className="text-lg text-muted-foreground">Just two details and you're ready.</p>
       </header>
-      <Field label="Shop Name" value={shopName} onChange={setShopName} placeholder="e.g. Ravi's Salon" />
-      <Field label="UPI ID" value={upiId} onChange={setUpiId} placeholder="e.g. ravi@okbank" inputMode="email" />
+      <Field
+        label="Shop Name"
+        helper="This name appears on your bills"
+        value={shopName}
+        onChange={setShopName}
+        placeholder="e.g. Ravi's Salon"
+      />
+      <Field
+        label="UPI ID"
+        helper="Customers scan this to pay you"
+        value={upiId}
+        onChange={setUpiId}
+        placeholder="e.g. ravi@okbank"
+        inputMode="email"
+      />
       {error && <p role="alert" className="text-lg font-medium text-destructive">{error}</p>}
-      <button type="submit"
-        className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-xl font-bold text-primary-foreground shadow-soft active:scale-[0.98] transition">
+      <button
+        type="submit"
+        disabled={!canSave}
+        className={`${BIG_BUTTON} bg-primary text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none`}
+      >
         <Check className="size-6" /> Save
       </button>
     </form>
   );
 }
 
-function Field(props: { label: string; value: string; onChange: (v: string) => void; placeholder: string; inputMode?: "email" }) {
+function Field(props: {
+  label: string;
+  helper: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  inputMode?: "email";
+}) {
+  const id = useId();
   return (
     <label className="block space-y-2">
       <span className="text-lg font-semibold">{props.label}</span>
-      <input value={props.value} onChange={(e) => props.onChange(e.target.value)} placeholder={props.placeholder}
-        inputMode={props.inputMode} autoCapitalize={props.inputMode ? "none" : "words"}
-        className="h-16 w-full rounded-2xl border-2 border-input bg-card px-5 text-xl outline-none focus:border-primary" />
+      <input
+        id={id}
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+        placeholder={props.placeholder}
+        inputMode={props.inputMode}
+        autoCapitalize={props.inputMode ? "none" : "words"}
+        aria-describedby={`${id}-helper`}
+        className="h-16 w-full rounded-2xl border-2 border-input bg-card px-5 text-xl outline-none focus:border-primary"
+      />
+      <span id={`${id}-helper`} className="block text-base text-muted-foreground">
+        {props.helper}
+      </span>
     </label>
   );
 }
