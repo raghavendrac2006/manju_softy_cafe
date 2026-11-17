@@ -1,6 +1,7 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { Pencil, Check } from "lucide-react";
+import { Pencil, Check, ReceiptText } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getShopTemplate, type ShopTemplate } from "@/data/shopTemplates";
 import { useShopStore } from "@/lib/shop-store";
 
@@ -16,6 +17,8 @@ export const Route = createFileRoute("/shop/$type")({
       { name: "description", content: `Set up and manage your ${loaderData?.name ?? "shop"}.` },
       { property: "og:title", content: `${loaderData?.name ?? "Shop"} — Counter` },
       { property: "og:description", content: "Simple billing for small local shops." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ShopPage,
@@ -26,9 +29,10 @@ const BIG_BUTTON =
 
 function ShopPage() {
   const { type } = Route.useParams();
-  const template = getShopTemplate(type)!;
+  const template = getShopTemplate(type);
   const { settings, ready } = useShopStore();
   const [editing, setEditing] = useState(false);
+  if (!template) throw notFound();
   if (!ready) return null;
   const saved = settings[type];
   if (!saved || editing) return <SetupForm template={template} onDone={() => setEditing(false)} />;
@@ -36,6 +40,9 @@ function ShopPage() {
   const Icon = template.icon;
   return (
     <div className="space-y-8">
+      <Button asChild className={`${BIG_BUTTON} [&_svg]:size-6`}>
+        <Link to="/shop/$type/bill" params={{ type }}><ReceiptText /> New Bill</Link>
+      </Button>
       <section className="flex items-center gap-4 rounded-3xl bg-card p-5 shadow-soft">
         <span className={`tile-icon tile-${template.id} grid size-16 shrink-0 place-items-center rounded-2xl`}>
           <Icon className="size-8" />

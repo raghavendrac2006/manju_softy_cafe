@@ -132,7 +132,7 @@ function RootComponent() {
         <div className="mx-auto min-h-screen max-w-md px-5 pb-32 pt-6">
           <Outlet />
         </div>
-        <nav className="fixed inset-x-0 bottom-0 border-t bg-card/95 backdrop-blur">
+        <nav className="fixed inset-x-0 bottom-0 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
           <div className="mx-auto flex max-w-md justify-center p-3">
             <Link to="/" activeOptions={{ exact: true }}
               className="flex h-16 min-w-40 flex-col items-center justify-center rounded-2xl text-muted-foreground data-[status=active]:bg-accent data-[status=active]:text-accent-foreground">
