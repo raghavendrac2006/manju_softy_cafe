@@ -8,7 +8,7 @@ const rupees = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 export function BillScreen({ template, shopName }: { template: ShopTemplate; shopName: string }) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const lines = template.items.filter((item) => (quantities[item.id] ?? 0) > 0);
-  const total = lines.reduce((sum, item) => sum + item.price * quantities[item.id], 0);
+  const total = lines.reduce((sum, item) => sum + item.price * (quantities[item.id] ?? 0), 0);
   const changeQuantity = (id: string, delta: number) => {
     setQuantities((previous) => {
       const next = { ...previous };
@@ -66,7 +66,7 @@ export function BillScreen({ template, shopName }: { template: ShopTemplate; sho
                       <Plus className="size-6!" />
                     </Button>
                   </div>
-                  <span aria-label={`${item.name} line total`} className="min-w-0 break-all text-right text-xl font-bold tabular-nums">{rupees(item.price * quantities[item.id])}</span>
+                  <span aria-label={`${item.name} line total`} className="min-w-0 break-all text-right text-xl font-bold tabular-nums">{rupees(item.price * (quantities[item.id] ?? 0))}</span>
                 </div>
               </li>
             ))}

@@ -41,7 +41,7 @@ function ShopPage() {
   return (
     <div className="space-y-8">
       <Button asChild className={`${BIG_BUTTON} [&_svg]:size-6`}>
-        <Link to="/shop/$type_/bill" params={{ type }}><ReceiptText /> New Bill</Link>
+        <Link to="/shop/$type/bill" params={{ type }}><ReceiptText /> New Bill</Link>
       </Button>
       <section className="flex items-center gap-4 rounded-3xl bg-card p-5 shadow-soft">
         <span className={`tile-icon tile-${template.id} grid size-16 shrink-0 place-items-center rounded-2xl`}>
