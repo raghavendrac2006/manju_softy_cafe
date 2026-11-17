@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+<!-- AGENT-MEMORY:BEGIN -->
+- Keep bill UI in a reusable template-driven component with component-local React quantities, so each new bill starts empty without altering shop settings.
+- Use the unnested shop bill route so it renders independently of the shop detail page, which has no child outlet.
+- Keep the fixed bill total above the 89px Home navigation plus the device safe-area inset, so both remain accessible.
+<!-- AGENT-MEMORY:END -->

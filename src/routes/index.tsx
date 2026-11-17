@@ -10,6 +10,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Simple billing for barber shops, restaurants and snack stores." },
       { property: "og:title", content: "Choose your shop — Counter" },
       { property: "og:description", content: "Simple billing for small local shops." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
