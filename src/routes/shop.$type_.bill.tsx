@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { BillScreen } from "@/components/bill-screen";
 import { getShopTemplate } from "@/data/shopTemplates";
 import { useShopStore } from "@/lib/shop-store";
@@ -26,7 +26,9 @@ function BillPage() {
   const { type } = Route.useParams();
   const template = getShopTemplate(type);
   const { settings, ready } = useShopStore();
+  const navigate = useNavigate();
   if (!template) throw notFound();
   if (!ready) return null;
-  return <BillScreen key={type} template={template} shopName={settings[type]?.shopName ?? template.name} />;
+  return <BillScreen key={type} template={template} shopName={settings[type]?.shopName ?? template.name}
+    onNext={() => navigate({ to: "/shop/$type/qr", params: { type } })} />;
 }

@@ -2,13 +2,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BillScreen } from "@/components/bill-screen";
 import { shopTemplates } from "@/data/shopTemplates";
+import { BillStoreProvider } from "@/lib/bill-store";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 function openBill() {
   const template = shopTemplates.find((shop) => shop.id === "barber");
   if (!template) throw new Error("Barber template missing");
-  render(<BillScreen template={template} shopName="Test Salon" />);
+  render(<BillStoreProvider><BillScreen template={template} shopName="Test Salon" onNext={() => {}} /></BillStoreProvider>);
 }
 
 describe("Bill quantities and totals", () => {
@@ -51,9 +52,12 @@ describe("Bill quantities and totals", () => {
     expect(screen.getByLabelText("Bill total")).toHaveTextContent("₹0");
   });
 
-  it("keeps Next: Show QR disabled", () => {
+  it("keeps Next: Show QR disabled while the total is zero, enabled once above zero", () => {
     openBill();
+    expect(screen.getByRole("button", { name: "Next: Show QR" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Add Haircut, ₹150" }));
+    expect(screen.getByRole("button", { name: "Next: Show QR" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Remove one Haircut" }));
     expect(screen.getByRole("button", { name: "Next: Show QR" })).toBeDisabled();
   });
 });

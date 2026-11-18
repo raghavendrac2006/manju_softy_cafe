@@ -1,22 +1,21 @@
-import { useState } from "react";
 import { ArrowRight, Minus, Plus, ReceiptText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ShopTemplate } from "@/data/shopTemplates";
+import { useBill } from "@/lib/bill-store";
+import { billTotal } from "@/lib/upi";
 
-const rupees = (value: number) => `₹${value.toLocaleString("en-IN")}`;
+export const rupees = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 
-export function BillScreen({ template, shopName }: { template: ShopTemplate; shopName: string }) {
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
+export function BillScreen({ template, shopName, onNext }: { template: ShopTemplate; shopName: string; onNext: () => void }) {
+  const { quantities, setQuantities } = useBill(template.id);
   const lines = template.items.filter((item) => (quantities[item.id] ?? 0) > 0);
-  const total = lines.reduce((sum, item) => sum + item.price * (quantities[item.id] ?? 0), 0);
+  const total = billTotal(template.items, quantities);
   const changeQuantity = (id: string, delta: number) => {
-    setQuantities((previous) => {
-      const next = { ...previous };
-      const quantity = (next[id] ?? 0) + delta;
-      if (quantity <= 0) delete next[id];
-      else next[id] = quantity;
-      return next;
-    });
+    const next = { ...quantities };
+    const quantity = (next[id] ?? 0) + delta;
+    if (quantity <= 0) delete next[id];
+    else next[id] = quantity;
+    setQuantities(next);
   };
 
   return (
@@ -85,10 +84,10 @@ export function BillScreen({ template, shopName }: { template: ShopTemplate; sho
             <span className="text-xl font-semibold">Total</span>
             <output aria-label="Bill total" aria-live="polite" className="min-w-0 break-all text-right font-display text-3xl font-bold tabular-nums text-primary">{rupees(total)}</output>
           </div>
-          <Button disabled aria-describedby="qr-coming-next" className="h-14 w-full rounded-2xl bg-muted text-xl font-bold text-muted-foreground disabled:opacity-100">
+          <Button disabled={total <= 0} onClick={onNext}
+            className="h-14 w-full rounded-2xl text-xl font-bold disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100">
             Next: Show QR <ArrowRight className="size-6!" />
           </Button>
-          <p id="qr-coming-next" className="text-center text-base text-muted-foreground">Coming next</p>
         </div>
       </footer>
     </div>

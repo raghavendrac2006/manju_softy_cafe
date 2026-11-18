@@ -1,6 +1,6 @@
-# Day 2 billing
+# Day 3 QR payment
 
-- [x] Add the shop-specific bill route and New Bill entry.
-- [x] Add template-driven item tiles, quantity controls, confirmation, and fixed total.
-- [x] Keep QR disabled and bill state temporary.
-- [x] Run billing tests and check the complete flow on mobile and desktop.
+- [x] Enable Next: Show QR only when total > 0.
+- [x] QR route with shop name, amount, UPI QR, missing-UPI message.
+- [x] Back to bill keeps bill; New bill clears after confirm.
+- [x] Tests for UPI link, missing UPI, disabled Next.

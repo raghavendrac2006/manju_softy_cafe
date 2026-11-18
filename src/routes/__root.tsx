@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { Home } from "lucide-react";
 import { ShopStoreProvider } from "../lib/shop-store";
+import { BillStoreProvider } from "../lib/bill-store";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -129,6 +130,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <ShopStoreProvider>
+      <BillStoreProvider>
         <div className="mx-auto min-h-screen max-w-md px-5 pb-32 pt-6">
           <Outlet />
         </div>
@@ -141,6 +143,7 @@ function RootComponent() {
             </Link>
           </div>
         </nav>
+      </BillStoreProvider>
       </ShopStoreProvider>
     </QueryClientProvider>
   );
