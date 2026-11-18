@@ -29,7 +29,7 @@ describe("UPI QR", () => {
 
   it("shows the QR and ₹300 amount when the UPI ID is set", () => {
     renderQr("raju@okaxis");
-    expect(screen.getByLabelText("Amount to pay")).toHaveTextContent("₹300");
+    expect(screen.getByLabelText("Amount to pay")).toHaveTextContent(/^₹300$/);
     expect(screen.getByRole("img", { name: "UPI payment QR code" })).toBeInTheDocument();
   });
 
