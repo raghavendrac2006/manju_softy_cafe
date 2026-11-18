@@ -9,7 +9,7 @@ import { rupees } from "@/components/bill-screen";
 type Props = {
   template: ShopTemplate;
   shopName: string;
-  upiId?: string;
+  upiId: string | undefined;
   onBack: () => void;
   onNewBill: () => void;
   onOpenSettings: () => void;

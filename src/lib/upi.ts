@@ -1,8 +1,9 @@
 /** Builds the UPI payment link encoded in the bill QR. */
 export function buildUpiLink({ upiId, shopName, amount }: { upiId: string; shopName: string; amount: number }) {
-  const params = [
+  const pairs: [string, string][] = [
     ["pa", upiId], ["pn", shopName], ["am", amount.toFixed(2)], ["cu", "INR"], ["tn", "Bill"],
-  ].map(([k, v]) => `${k}=${encodeURIComponent(v)}`);
+  ];
+  const params = pairs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`);
   return `upi://pay?${params.join("&")}`;
 }
 
