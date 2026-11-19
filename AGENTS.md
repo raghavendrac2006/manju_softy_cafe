@@ -33,4 +33,6 @@ use the editor.
 - Keep bill quantities in the in-memory BillStoreProvider keyed by shop type, so the bill survives bill↔QR navigation but not reloads, without altering shop settings.
 - Use the unnested shop bill route so it renders independently of the shop detail page, which has no child outlet.
 - Keep the fixed bill total above the 89px Home navigation plus the device safe-area inset, so both remain accessible.
+- Keep paid snapshots and draft payment identity in BillStoreProvider; save validated snapshots to per-shop localStorage with an in-memory fallback, so repeat payment clicks cannot duplicate history.
+- Use unnested history routes and local-device calendar days for daily summaries, so history mounts independently and midnight totals match the shop's clock.
 <!-- AGENT-MEMORY:END -->

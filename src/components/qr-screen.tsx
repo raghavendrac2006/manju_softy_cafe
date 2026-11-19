@@ -1,5 +1,5 @@
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowLeft, QrCode, ReceiptText, Settings } from "lucide-react";
+import { ArrowLeft, Check, QrCode, ReceiptText, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ShopTemplate } from "@/data/shopTemplates";
 import { useBill } from "@/lib/bill-store";
@@ -16,7 +16,7 @@ type Props = {
 };
 
 export function QrScreen({ template, shopName, upiId, onBack, onNewBill, onOpenSettings }: Props) {
-  const { quantities, setQuantities } = useBill(template.id);
+  const { quantities, setQuantities, paid, stored, markPaid } = useBill(template.id);
   const total = billTotal(template.items, quantities);
   const big = "h-16 w-full rounded-2xl text-xl font-bold [&_svg]:size-6!";
 
@@ -50,11 +50,22 @@ export function QrScreen({ template, shopName, upiId, onBack, onNewBill, onOpenS
       )}
 
       <div className="space-y-3">
+        {paid ? (
+          <>
+            <p role="status" className="flex items-center justify-center gap-2 text-3xl font-bold text-primary">Paid <Check className="size-8" /></p>
+            {!stored && <p role="alert" className="text-center text-lg text-muted-foreground">Paid, but this device could not save history. It is available until you reload.</p>}
+            <Button className={big} onClick={() => { setQuantities({}); onNewBill(); }}><ReceiptText /> Start new bill</Button>
+          </>
+        ) : (
+          <>
+        <Button disabled={total <= 0} onClick={() => markPaid(template)} className={big}><Check /> Mark as paid</Button>
         <Button variant="outline" onClick={onBack} className={big}><ArrowLeft /> Back to bill</Button>
         <Button variant="secondary" className={big}
           onClick={() => { if (window.confirm("Start a new bill? The current bill will be cleared.")) { setQuantities({}); onNewBill(); } }}>
           <ReceiptText /> New bill
         </Button>
+          </>
+        )}
       </div>
     </div>
   );

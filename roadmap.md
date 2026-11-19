@@ -1,6 +1,6 @@
-# Day 3 QR payment
+# Day 4 paid bills and history
 
-- [x] Enable Next: Show QR only when total > 0.
-- [x] QR route with shop name, amount, UPI QR, missing-UPI message.
-- [x] Back to bill keeps bill; New bill clears after confirm.
-- [x] Tests for UPI link, missing UPI, disabled Next.
+- [x] Add single-save payment confirmation and Start new bill.
+- [x] Store paid snapshots per shop with safe storage fallback.
+- [x] Add today's expandable history and shop navigation.
+- [x] Test payment, totals, empty history, persistence, and browser flow.

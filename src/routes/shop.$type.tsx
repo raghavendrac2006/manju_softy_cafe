@@ -1,9 +1,10 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { Pencil, Check, ReceiptText } from "lucide-react";
+import { Pencil, Check, ReceiptText, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getShopTemplate, type ShopTemplate } from "@/data/shopTemplates";
 import { useShopStore } from "@/lib/shop-store";
+import { useBill } from "@/lib/bill-store";
 
 export const Route = createFileRoute("/shop/$type")({
   loader: ({ params }) => {
@@ -32,6 +33,7 @@ function ShopPage() {
   const template = getShopTemplate(type);
   const { settings, ready } = useShopStore();
   const [editing, setEditing] = useState(false);
+  const { paid, setQuantities } = useBill(type);
   if (!template) throw notFound();
   if (!ready) return null;
   const saved = settings[type];
@@ -41,7 +43,10 @@ function ShopPage() {
   return (
     <div className="space-y-8">
       <Button asChild className={`${BIG_BUTTON} [&_svg]:size-6`}>
-        <Link to="/shop/$type/bill" params={{ type }}><ReceiptText /> New Bill</Link>
+        <Link to="/shop/$type/bill" params={{ type }} onClick={() => { if (paid) setQuantities({}); }}><ReceiptText /> New Bill</Link>
+      </Button>
+      <Button asChild variant="outline" className={`${BIG_BUTTON} [&_svg]:size-6`}>
+        <Link to="/shop/$type/history" params={{ type }}><History /> History</Link>
       </Button>
       <section className="flex items-center gap-4 rounded-3xl bg-card p-5 shadow-soft">
         <span className={`tile-icon tile-${template.id} grid size-16 shrink-0 place-items-center rounded-2xl`}>
