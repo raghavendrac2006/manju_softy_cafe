@@ -1,4 +1,4 @@
-export type PaidLine = { name: string; quantity: number; price: number };
+export type PaidLine = { name: string; quantity: number; price: number; costPerUnit?: number; hasBuyPrice?: boolean };
 export type PaidBill = {
   id: string;
   shopType: string;
@@ -18,7 +18,9 @@ function isPaidBill(value: unknown, shopType: string): value is PaidBill {
     && typeof bill.total === "number" && Number.isFinite(bill.total) && bill.total > 0
     && Array.isArray(bill.items) && bill.items.length > 0 && bill.items.every((line) =>
       line && typeof line.name === "string" && Number.isInteger(line.quantity) && line.quantity > 0
-      && typeof line.price === "number" && Number.isFinite(line.price) && line.price >= 0);
+      && typeof line.price === "number" && Number.isFinite(line.price) && line.price >= 0
+      && (line.costPerUnit === undefined || (typeof line.costPerUnit === "number" && Number.isFinite(line.costPerUnit) && line.costPerUnit >= 0))
+      && (line.hasBuyPrice === undefined || typeof line.hasBuyPrice === "boolean"));
 }
 
 export function readPaidHistory(shopType: string): PaidBill[] {

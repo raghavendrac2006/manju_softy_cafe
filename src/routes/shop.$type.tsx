@@ -1,12 +1,14 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useId, useState } from "react";
-import { Pencil, Check, ReceiptText, History } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { Pencil, Check, ReceiptText, History, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getShopTemplate, type ShopTemplate } from "@/data/shopTemplates";
 import { useShopStore } from "@/lib/shop-store";
 import { useBill } from "@/lib/bill-store";
+import { readBuyPrices, writeBuyPrices } from "@/lib/owner-data";
 
 export const Route = createFileRoute("/shop/$type")({
+  validateSearch: (search: Record<string, unknown>): { edit?: boolean } => search["edit"] === true || search["edit"] === "true" ? { edit: true } : {},
   loader: ({ params }) => {
     const t = getShopTemplate(params.type);
     if (!t) throw notFound();
@@ -32,7 +34,9 @@ function ShopPage() {
   const { type } = Route.useParams();
   const template = getShopTemplate(type);
   const { settings, ready } = useShopStore();
-  const [editing, setEditing] = useState(false);
+  const { edit } = Route.useSearch();
+  const [editing, setEditing] = useState(edit === true);
+  useEffect(() => { if (edit) setEditing(true); }, [edit]);
   const { paid, setQuantities } = useBill(type);
   if (!template) throw notFound();
   if (!ready) return null;
@@ -47,6 +51,9 @@ function ShopPage() {
       </Button>
       <Button asChild variant="outline" className={`${BIG_BUTTON} [&_svg]:size-6`}>
         <Link to="/shop/$type/history" params={{ type }}><History /> History</Link>
+      </Button>
+      <Button asChild variant="outline" className={`${BIG_BUTTON} [&_svg]:size-6`}>
+        <Link to="/shop/$type/owner" params={{ type }}><Wallet /> Profit &amp; Expenses</Link>
       </Button>
       <section className="flex items-center gap-4 rounded-3xl bg-card p-5 shadow-soft">
         <span className={`tile-icon tile-${template.id} grid size-16 shrink-0 place-items-center rounded-2xl`}>
@@ -107,6 +114,10 @@ export function SetupForm({ template, onDone }: { template: ShopTemplate; onDone
   const [shopName, setShopName] = useState(existing?.shopName ?? "");
   const [upiId, setUpiId] = useState(existing?.upiId ?? "");
   const [error, setError] = useState("");
+  const [buyPrices, setBuyPrices] = useState<Record<string, string>>({});
+  useEffect(() => {
+    setBuyPrices(Object.fromEntries(Object.entries(readBuyPrices(template.id)).map(([id, value]) => [id, String(value)])));
+  }, [template.id]);
   const Icon = template.icon;
   const canSave = shopName.trim().length > 0 && upiId.trim().length > 0;
 
@@ -114,6 +125,11 @@ export function SetupForm({ template, onDone }: { template: ShopTemplate; onDone
     e.preventDefault();
     if (!canSave) return;
     if (!/^[\w.\-]+@[\w]+$/.test(upiId.trim())) return setError("Enter a valid UPI ID, like name@bank.");
+    const entered = Object.entries(buyPrices).filter(([, value]) => value.trim() !== "");
+    if (entered.some(([, value]) => !Number.isFinite(Number(value)) || Number(value) < 0)) return setError("Buy prices must be zero or more.");
+    if (existing && !writeBuyPrices(template.id, Object.fromEntries(entered.map(([id, value]) => [id, Number(value)])))) {
+      window.alert("Buy prices are available now, but this device could not save them for after a reload.");
+    }
     saveSettings(template.id, { shopName: shopName.trim(), upiId: upiId.trim() });
     onDone();
   };
@@ -142,14 +158,28 @@ export function SetupForm({ template, onDone }: { template: ShopTemplate; onDone
         placeholder="e.g. ravi@okbank"
         inputMode="email"
       />
+      {existing && <section className="space-y-5">
+        <h2 className="text-2xl font-bold">Item prices</h2>
+        {template.items.map((item) => <div key={item.id} className="space-y-3 border-b pb-5">
+          <h3 className="text-xl font-semibold">{item.name}</h3>
+          <div className="grid grid-cols-2 items-end gap-4">
+            <div className="space-y-2"><p className="text-lg font-semibold">Selling price (₹)</p><p className="flex h-14 items-center text-xl font-bold text-primary">₹{item.price}</p></div>
+            <label className="space-y-2"><span className="block text-lg font-semibold">Buy price (₹)</span>
+              <input aria-label={`${item.name} buy price (₹)`} type="number" min="0" step="0.01" inputMode="decimal"
+                value={buyPrices[item.id] ?? ""} onChange={(event) => setBuyPrices((previous) => ({ ...previous, [item.id]: event.target.value }))}
+                className="h-14 w-full min-w-0 rounded-2xl border-2 border-input bg-card px-3 text-xl focus:border-primary" />
+            </label>
+          </div>
+        </div>)}
+      </section>}
       {error && <p role="alert" className="text-lg font-medium text-destructive">{error}</p>}
-      <button
+      <Button
         type="submit"
         disabled={!canSave}
         className={`${BIG_BUTTON} bg-primary text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none`}
       >
         <Check className="size-6" /> Save
-      </button>
+      </Button>
     </form>
   );
 }

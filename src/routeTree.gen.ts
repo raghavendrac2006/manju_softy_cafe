@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShopTypeRouteImport } from './routes/shop.$type'
 import { Route as ShopTypeBillRouteImport } from './routes/shop.$type_.bill'
 import { Route as ShopTypeHistoryRouteImport } from './routes/shop.$type_.history'
+import { Route as ShopTypeOwnerRouteImport } from './routes/shop.$type_.owner'
 import { Route as ShopTypeQrRouteImport } from './routes/shop.$type_.qr'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const ShopTypeHistoryRoute = ShopTypeHistoryRouteImport.update({
   path: '/shop/$type/history',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShopTypeOwnerRoute = ShopTypeOwnerRouteImport.update({
+  id: '/shop/$type_/owner',
+  path: '/shop/$type/owner',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShopTypeQrRoute = ShopTypeQrRouteImport.update({
   id: '/shop/$type_/qr',
   path: '/shop/$type/qr',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/shop/$type': typeof ShopTypeRoute
   '/shop/$type/bill': typeof ShopTypeBillRoute
   '/shop/$type/history': typeof ShopTypeHistoryRoute
+  '/shop/$type/owner': typeof ShopTypeOwnerRoute
   '/shop/$type/qr': typeof ShopTypeQrRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/shop/$type': typeof ShopTypeRoute
   '/shop/$type/bill': typeof ShopTypeBillRoute
   '/shop/$type/history': typeof ShopTypeHistoryRoute
+  '/shop/$type/owner': typeof ShopTypeOwnerRoute
   '/shop/$type/qr': typeof ShopTypeQrRoute
 }
 export interface FileRoutesById {
@@ -61,6 +69,7 @@ export interface FileRoutesById {
   '/shop/$type': typeof ShopTypeRoute
   '/shop/$type_/bill': typeof ShopTypeBillRoute
   '/shop/$type_/history': typeof ShopTypeHistoryRoute
+  '/shop/$type_/owner': typeof ShopTypeOwnerRoute
   '/shop/$type_/qr': typeof ShopTypeQrRoute
 }
 export interface FileRouteTypes {
@@ -70,6 +79,7 @@ export interface FileRouteTypes {
     | '/shop/$type'
     | '/shop/$type/bill'
     | '/shop/$type/history'
+    | '/shop/$type/owner'
     | '/shop/$type/qr'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -77,6 +87,7 @@ export interface FileRouteTypes {
     | '/shop/$type'
     | '/shop/$type/bill'
     | '/shop/$type/history'
+    | '/shop/$type/owner'
     | '/shop/$type/qr'
   id:
     | '__root__'
@@ -84,6 +95,7 @@ export interface FileRouteTypes {
     | '/shop/$type'
     | '/shop/$type_/bill'
     | '/shop/$type_/history'
+    | '/shop/$type_/owner'
     | '/shop/$type_/qr'
   fileRoutesById: FileRoutesById
 }
@@ -92,6 +104,7 @@ export interface RootRouteChildren {
   ShopTypeRoute: typeof ShopTypeRoute
   ShopTypeBillRoute: typeof ShopTypeBillRoute
   ShopTypeHistoryRoute: typeof ShopTypeHistoryRoute
+  ShopTypeOwnerRoute: typeof ShopTypeOwnerRoute
   ShopTypeQrRoute: typeof ShopTypeQrRoute
 }
 
@@ -125,6 +138,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopTypeHistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shop/$type_/owner': {
+      id: '/shop/$type_/owner'
+      path: '/shop/$type/owner'
+      fullPath: '/shop/$type/owner'
+      preLoaderRoute: typeof ShopTypeOwnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shop/$type_/qr': {
       id: '/shop/$type_/qr'
       path: '/shop/$type/qr'
@@ -140,6 +160,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShopTypeRoute: ShopTypeRoute,
   ShopTypeBillRoute: ShopTypeBillRoute,
   ShopTypeHistoryRoute: ShopTypeHistoryRoute,
+  ShopTypeOwnerRoute: ShopTypeOwnerRoute,
   ShopTypeQrRoute: ShopTypeQrRoute,
 }
 export const routeTree = rootRouteImport

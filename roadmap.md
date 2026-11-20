@@ -1,6 +1,5 @@
-# Day 4 paid bills and history
+# Day 5 owner profit and expenses
 
-- [x] Add single-save payment confirmation and Start new bill.
-- [x] Store paid snapshots per shop with safe storage fallback.
-- [x] Add today's expandable history and shop navigation.
-- [x] Test payment, totals, empty history, persistence, and browser flow.
+- [x] Add per-shop buy prices and immutable paid cost snapshots.
+- [x] Add owner totals, missing-cost warning, and dated expenses with confirmed deletion.
+- [x] Verify rules with tests and the Snacks & Ice Cream flow on phone and desktop.

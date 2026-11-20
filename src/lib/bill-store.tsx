@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { shopTemplates, type ShopTemplate } from "@/data/shopTemplates";
 import { readPaidHistory, writePaidHistory, type PaidBill } from "@/lib/paid-history";
+import { readBuyPrices } from "@/lib/owner-data";
 
 /** In-memory bills per shop type (quantity by item id). Cleared on reload by design. */
 export type Quantities = Record<string, number>;
@@ -43,8 +44,10 @@ export function BillStoreProvider({ children }: { children: ReactNode }) {
   const markPaid = (template: ShopTemplate) => {
     const draft = drafts.current[template.id];
     if (!draft || draft.paid) return;
+    const buyPrices = readBuyPrices(template.id);
     const items = template.items.filter((item) => (draft.quantities[item.id] ?? 0) > 0)
-      .map((item) => ({ name: item.name, quantity: draft.quantities[item.id] ?? 0, price: item.price }));
+      .map((item) => ({ name: item.name, quantity: draft.quantities[item.id] ?? 0, price: item.price,
+        costPerUnit: buyPrices[item.id] ?? 0, hasBuyPrice: buyPrices[item.id] !== undefined }));
     const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
     if (total <= 0) return;
     const bill: PaidBill = { id: draft.id, shopType: template.id, paidAt: new Date().toISOString(), status: "paid", items, total };

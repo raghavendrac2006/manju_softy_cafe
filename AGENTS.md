@@ -35,4 +35,6 @@ use the editor.
 - Keep the fixed bill total above the 89px Home navigation plus the device safe-area inset, so both remain accessible.
 - Keep paid snapshots and draft payment identity in BillStoreProvider; save validated snapshots to per-shop localStorage with an in-memory fallback, so repeat payment clicks cannot duplicate history.
 - Use unnested history routes and local-device calendar days for daily summaries, so history mounts independently and midnight totals match the shop's clock.
+- Keep per-shop buy prices and dated expenses in owner-data with guarded localStorage and an in-memory fallback; snapshot cost and missing-price identity at payment so past profit never depends on current prices.
+- Use an unnested owner route and optional shop edit search state so owner navigation opens the actual edit form without changing the billing routes.
 <!-- AGENT-MEMORY:END -->
