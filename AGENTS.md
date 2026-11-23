@@ -37,4 +37,5 @@ use the editor.
 - Use unnested history routes and local-device calendar days for daily summaries, so history mounts independently and midnight totals match the shop's clock.
 - Keep per-shop buy prices and dated expenses in owner-data with guarded localStorage and an in-memory fallback; snapshot cost and missing-price identity at payment so past profit never depends on current prices.
 - Use an unnested owner route and optional shop edit search state so owner navigation opens the actual edit form without changing the billing routes.
+- Derive weekly rows, top-item rankings, and clipboard summaries from paid snapshots through owner-data; use local calendar arithmetic so reports share the daily formulas across daylight-saving changes.
 <!-- AGENT-MEMORY:END -->

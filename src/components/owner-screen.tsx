@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
-import { Check, Pencil, Plus, ReceiptText, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, Pencil, Plus, ReceiptText, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { rupees } from "@/components/bill-screen";
 import type { PaidBill } from "@/lib/paid-history";
-import { addExpense, categories, deleteExpense, localDate, ownerSummary, readExpenses, validDate, type Expense } from "@/lib/owner-data";
+import { addExpense, categories, dailySummaryText, deleteExpense, localDate, ownerSummary, readExpenses, topItemsToday, validDate, weeklySummary, type Expense } from "@/lib/owner-data";
 
 const big = "h-16 w-full rounded-2xl text-xl font-bold [&_svg]:size-6!";
 const field = "h-16 w-full min-w-0 rounded-2xl border-2 border-input bg-card px-4 text-xl outline-none focus:border-primary";
@@ -13,6 +13,22 @@ export function OwnerScreen({ shopType, shopName, bills, onEdit }: { shopType: s
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [adding, setAdding] = useState(false);
   const [stored, setStored] = useState(true);
+  const [period, setPeriod] = useState<"today" | "week">("today");
+  const [copied, setCopied] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [fallbackText, setFallbackText] = useState("");
+  const copyField = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2_000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  useEffect(() => {
+    if (!fallbackText || !copyField.current) return;
+    copyField.current.focus();
+    copyField.current.select();
+    copyField.current.setSelectionRange(0, fallbackText.length);
+  }, [fallbackText]);
   useEffect(() => {
     setExpenses(readExpenses(shopType));
     const update = () => setNow(new Date());
@@ -21,13 +37,31 @@ export function OwnerScreen({ shopType, shopName, bills, onEdit }: { shopType: s
     return () => window.clearInterval(timer);
   }, [shopType]);
   if (!now) return null;
-  const summary = ownerSummary(bills, expenses, now);
+  const today = ownerSummary(bills, expenses, now);
+  const week = weeklySummary(bills, expenses, now);
+  const summary = period === "today" ? today : week;
+  const top = topItemsToday(bills, now);
+  const copySummary = async () => {
+    setCopying(true); setCopied(false); setFallbackText("");
+    const text = dailySummaryText(shopName, bills, expenses, now);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setFallbackText(text);
+    } finally { setCopying(false); }
+  };
   return <div className="space-y-8">
     <header className="space-y-2">
       <p className="break-words text-lg font-semibold text-primary">{shopName}</p>
       <h1 className="font-display text-3xl font-bold">Profit &amp; Expenses</h1>
       <p className="text-lg text-muted-foreground">{now.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p>
     </header>
+    <div role="group" aria-label="Summary period" className="grid grid-cols-2 gap-2 rounded-2xl bg-muted p-2">
+      <Button aria-pressed={period === "today"} variant={period === "today" ? "default" : "ghost"} className={big} onClick={() => setPeriod("today")}>Today</Button>
+      <Button aria-pressed={period === "week"} variant={period === "week" ? "default" : "ghost"} className={big} onClick={() => setPeriod("week")}>Last 7 days</Button>
+    </div>
     <dl className="grid grid-cols-2 gap-x-5 gap-y-7 border-y py-6">
       {[["Sales", summary.sales], ["Cost of items sold", summary.cost], ["Expenses", summary.expenses]].map(([label, value]) =>
         <div key={label} className="min-w-0 space-y-2"><dt className="text-lg font-semibold">{label}</dt><dd aria-label={String(label)} className="break-all font-display text-3xl font-bold tabular-nums">{rupees(Number(value))}</dd></div>)}
@@ -35,18 +69,47 @@ export function OwnerScreen({ shopType, shopName, bills, onEdit }: { shopType: s
         <dd aria-label="Estimated profit" className={`break-all font-display text-5xl font-bold tabular-nums ${summary.profit > 0 ? "text-profit-positive" : summary.profit < 0 ? "text-destructive" : "text-foreground"}`}>{rupees(summary.profit)}</dd>
       </div>
     </dl>
-    {summary.missingBuyPrice && <section role="note" className="space-y-4 border-l-4 border-input pl-4">
+    {period === "week" ? <section className="space-y-5" aria-label="Daily breakdown">
+      <h2 className="text-2xl font-bold">Last 7 days</h2>
+      <ul className="divide-y">{week.days.map((day) => <li key={localDate(day.date)} className="space-y-3 py-5">
+        <h3 className="text-xl font-bold">{day.date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</h3>
+        <dl className="grid grid-cols-2 gap-5 text-lg">
+          <div className="min-w-0"><dt className="text-muted-foreground">Sales</dt><dd className="break-all text-2xl font-bold tabular-nums">{rupees(day.sales)}</dd></div>
+          <div className="min-w-0"><dt className="text-muted-foreground">Estimated profit</dt><dd className={`break-all text-2xl font-bold tabular-nums ${day.profit > 0 ? "text-profit-positive" : day.profit < 0 ? "text-destructive" : "text-foreground"}`}>{rupees(day.profit)}</dd></div>
+        </dl>
+      </li>)}</ul>
+    </section> : <>
+    {today.missingBuyPrice && <section role="note" className="space-y-4 border-l-4 border-input pl-4">
       <p className="text-lg font-medium">Some items have no buy price, so profit may be higher than it really is.</p>
       <Button onClick={onEdit} variant="outline" className={big}><Pencil /> Edit shop details</Button>
     </section>}
+    <section className="space-y-5">
+      <h2 className="text-2xl font-bold">Top items today</h2>
+      {top.length === 0 ? <p className="py-4 text-xl font-semibold">No items sold yet today.</p> : <ol className="divide-y">{top.map((item) =>
+        <li key={item.name} className="flex items-center justify-between gap-4 py-4">
+          <div className="min-w-0"><p className="break-words text-xl font-semibold">{item.name}</p><p className="text-lg text-muted-foreground">{item.quantity} sold</p></div>
+          <p className="min-w-0 break-all text-2xl font-bold tabular-nums">{rupees(item.sales)}</p>
+        </li>)}</ol>}
+      <Button className={big} onClick={copySummary} disabled={copying}>{copied ? <Check /> : <Copy />}{copied ? "Copied ✓" : "Copy daily summary"}</Button>
+      <span role="status" className="sr-only">{copied ? "Copied ✓" : ""}</span>
+      {fallbackText && <div className="space-y-3">
+        <p className="text-lg">Select and copy this daily summary.</p>
+        <textarea ref={copyField} aria-label="Daily summary to copy" readOnly value={fallbackText} onFocus={(event) => event.currentTarget.select()} className="min-h-80 w-full rounded-2xl border-2 border-input bg-card p-4 text-lg" />
+        <Button variant="outline" className={big} onClick={() => {
+          if (!copyField.current) return;
+          copyField.current.focus(); copyField.current.select();
+          try { if (document.execCommand("copy")) { setFallbackText(""); setCopied(true); } } catch { /* Keep selected text available for manual copying. */ }
+        }}><Copy /> Copy selected text</Button>
+      </div>}
+    </section>
     <section className="space-y-5">
       <h2 className="text-2xl font-bold">Expenses</h2>
       {adding ? <ExpenseForm today={localDate(now)} onCancel={() => setAdding(false)} onSave={(expense) => {
         const result = addExpense(shopType, expense); setExpenses(result.expenses); setStored(result.stored); setAdding(false);
       }} /> : <Button className={big} onClick={() => setAdding(true)}><Plus /> Add expense</Button>}
       {!stored && <p role="alert" className="text-lg text-destructive">This device could not save your expense changes. They are available until you reload.</p>}
-      {summary.todaysExpenses.length === 0 ? <div className="space-y-3 py-6 text-center"><ReceiptText className="mx-auto size-12 text-muted-foreground" /><p className="text-xl font-semibold">No expenses added today.</p></div>
-        : <ul className="space-y-4">{summary.todaysExpenses.map((expense) => <li key={expense.id} className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-soft">
+      {today.todaysExpenses.length === 0 ? <div className="space-y-3 py-6 text-center"><ReceiptText className="mx-auto size-12 text-muted-foreground" /><p className="text-xl font-semibold">No expenses added today.</p></div>
+        : <ul className="space-y-4">{today.todaysExpenses.map((expense) => <li key={expense.id} className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-soft">
           <div className="min-w-0 flex-1"><p className="text-xl font-semibold">{expense.category}</p>{expense.note && <p className="break-words text-lg text-muted-foreground">{expense.note}</p>}<p className="break-all text-xl font-bold tabular-nums">{rupees(expense.amount)}</p></div>
           <Button variant="outline" aria-label={`Delete ${expense.category} expense`} title="Delete expense" className="size-14 shrink-0 text-destructive [&_svg]:size-6!" onClick={() => {
             if (!window.confirm(`Delete this ${expense.category} expense of ${rupees(expense.amount)}?`)) return;
@@ -54,6 +117,7 @@ export function OwnerScreen({ shopType, shopName, bills, onEdit }: { shopType: s
           }}><Trash2 /></Button>
         </li>)}</ul>}
     </section>
+    </>}
   </div>;
 }
 

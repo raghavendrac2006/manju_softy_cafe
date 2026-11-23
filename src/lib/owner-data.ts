@@ -56,3 +56,40 @@ export function ownerSummary(bills: PaidBill[], expenses: Expense[], now: Date) 
     profit: round(today.total - cost - expenseTotal), todaysExpenses,
     missingBuyPrice: today.bills.some((bill) => bill.items.some((line) => line.hasBuyPrice === false || line.costPerUnit === undefined)) };
 }
+
+/** Use calendar arithmetic, not 24-hour offsets, across daylight-saving changes. */
+export function weeklySummary(bills: PaidBill[], expenses: Expense[], now: Date) {
+  const days = Array.from({ length: 7 }, (_, offset) => {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset, 12);
+    return { date, ...ownerSummary(bills, expenses, date) };
+  });
+  const sum = (key: "sales" | "cost" | "expenses" | "profit") =>
+    Math.round(days.reduce((total, day) => total + day[key], 0) * 100) / 100;
+  return { days, sales: sum("sales"), cost: sum("cost"), expenses: sum("expenses"), profit: sum("profit") };
+}
+
+export function topItemsToday(bills: PaidBill[], now: Date) {
+  const items = new Map<string, { name: string; quantity: number; sales: number }>();
+  for (const bill of todaySummary(bills, now).bills) {
+    for (const line of bill.items) {
+      const item = items.get(line.name) ?? { name: line.name, quantity: 0, sales: 0 };
+      item.quantity += line.quantity;
+      item.sales += line.quantity * line.price;
+      items.set(line.name, item);
+    }
+  }
+  return [...items.values()].sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name))
+    .slice(0, 3).map((item) => ({ ...item, sales: Math.round(item.sales * 100) / 100 }));
+}
+
+export function dailySummaryText(shopName: string, bills: PaidBill[], expenses: Expense[], now: Date) {
+  const summary = ownerSummary(bills, expenses, now);
+  const top = topItemsToday(bills, now);
+  const money = (value: number) => `₹${value.toLocaleString("en-IN")}`;
+  return [shopName, now.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }), "",
+    `Sales: ${money(summary.sales)}`, `Cost: ${money(summary.cost)}`, `Expenses: ${money(summary.expenses)}`,
+    `Estimated profit: ${money(summary.profit)}`, "", "Top items today",
+    ...(top.length ? top.map((item) => `${item.name}: ${item.quantity} sold, ${money(item.sales)}`) : ["No items sold yet today."]),
+    ...(summary.missingBuyPrice ? ["", "Some items have no buy price, so profit may be higher than it really is."] : []),
+  ].join("\n");
+}

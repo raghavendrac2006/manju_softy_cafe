@@ -1,5 +1,5 @@
-# Day 5 owner profit and expenses
+# Day 6 owner summaries
 
-- [x] Add per-shop buy prices and immutable paid cost snapshots.
-- [x] Add owner totals, missing-cost warning, and dated expenses with confirmed deletion.
-- [x] Verify rules with tests and the Snacks & Ice Cream flow on phone and desktop.
+- [x] Add local-calendar seven-day totals and daily rows.
+- [x] Add today's top three items and copyable daily summary with clipboard fallback.
+- [x] Verify summary rules and the Snacks & Ice Cream flow on phone and desktop.

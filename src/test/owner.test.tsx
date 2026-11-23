@@ -1,14 +1,14 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OwnerScreen } from "@/components/owner-screen";
 import { BillStoreProvider, useBill } from "@/lib/bill-store";
 import { getShopTemplate } from "@/data/shopTemplates";
 import { readPaidHistory, type PaidBill } from "@/lib/paid-history";
-import { addExpense, deleteExpense, localDate, ownerSummary, readBuyPrices, readExpenses, writeBuyPrices, type Expense } from "@/lib/owner-data";
+import { addExpense, dailySummaryText, deleteExpense, localDate, ownerSummary, readBuyPrices, readExpenses, topItemsToday, weeklySummary, writeBuyPrices, type Expense } from "@/lib/owner-data";
 
 beforeEach(() => localStorage.clear());
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 const now = new Date(2026, 10, 20, 10);
 const bill = (cost?: number): PaidBill => ({ id: "bill", shopType: "snacks", paidAt: now.toISOString(), status: "paid", total: 100,
   items: [{ name: "Samosa", price: 20, quantity: 5, ...(cost === undefined ? {} : { costPerUnit: cost, hasBuyPrice: true }) }] });
@@ -21,6 +21,78 @@ function Payment() {
 }
 
 describe("Owner profit and expenses", () => {
+  it("seven-day totals equal their rows and retain the Day 5 Today results", () => {
+    const oldest = { ...bill(10), id: "oldest", paidAt: new Date(2026, 10, 14, 0, 1).toISOString(), total: 60,
+      items: [{ name: "Samosa", quantity: 2, price: 30, costPerUnit: 10, hasBuyPrice: true }] };
+    const bills = [bill(8), oldest];
+    const expenses = [expense, { ...expense, id: "oldest", date: "2026-11-14", amount: 5 }];
+    const week = weeklySummary(bills, expenses, now);
+    expect(week).toMatchObject({ sales: 160, cost: 60, expenses: 20, profit: 80 });
+    for (const key of ["sales", "cost", "expenses", "profit"] as const) {
+      expect(week[key]).toBe(week.days.reduce((sum, day) => sum + day[key], 0));
+    }
+    expect(week.days.map((day) => localDate(day.date))).toEqual(["2026-11-20", "2026-11-19", "2026-11-18", "2026-11-17", "2026-11-16", "2026-11-15", "2026-11-14"]);
+    expect(week.days[0]).toMatchObject({ sales: 100, cost: 40, expenses: 15, profit: 45 });
+    expect(week.days[1]).toMatchObject({ sales: 0, cost: 0, expenses: 0, profit: 0 });
+    expect(ownerSummary(bills, expenses, now)).toMatchObject({ sales: 100, cost: 40, expenses: 15, profit: 45 });
+  });
+  it("excludes bills and expenses before the seven local days and after today, plus unpaid bills", () => {
+    const before = { ...bill(8), id: "before", paidAt: new Date(2026, 10, 13, 23, 59).toISOString() };
+    const future = { ...bill(8), id: "future", paidAt: new Date(2026, 10, 21, 0, 1).toISOString() };
+    const unpaid = { ...bill(8), status: "unpaid" } as unknown as PaidBill;
+    expect(weeklySummary([bill(8), before, future, unpaid], [expense,
+      { ...expense, date: "2026-11-13", amount: 900 }, { ...expense, date: "2026-11-21", amount: 800 }], now))
+      .toMatchObject({ sales: 100, cost: 40, expenses: 15, profit: 45 });
+  });
+  it("retains seven consecutive local dates across a daylight-saving transition", () => {
+    expect(weeklySummary([], [], new Date(2026, 2, 10, 1)).days.map((day) => localDate(day.date)))
+      .toEqual(["2026-03-10", "2026-03-09", "2026-03-08", "2026-03-07", "2026-03-06", "2026-03-05", "2026-03-04"]);
+  });
+  it("ranks the top three items by combined paid quantity, using snapshot sales", () => {
+    const ranked: PaidBill = { ...bill(8), items: [
+      { name: "Cone", quantity: 3, price: 40 }, { name: "Samosa", quantity: 2, price: 20 },
+      { name: "Chips", quantity: 4, price: 10 }, { name: "Drink", quantity: 1, price: 30 }] };
+    const second: PaidBill = { ...bill(8), id: "second", items: [{ name: "Samosa", quantity: 5, price: 25 }] };
+    const old = { ...ranked, id: "old", paidAt: new Date(2026, 10, 19).toISOString() };
+    const unpaid = { ...ranked, status: "unpaid" } as unknown as PaidBill;
+    expect(topItemsToday([ranked, second, old, unpaid], now)).toEqual([
+      { name: "Samosa", quantity: 7, sales: 165 }, { name: "Chips", quantity: 4, sales: 40 }, { name: "Cone", quantity: 3, sales: 120 }]);
+    expect(topItemsToday([old, unpaid], now)).toEqual([]);
+  });
+  it("daily WhatsApp text contains the correct date, figures and top items without markdown", () => {
+    expect(dailySummaryText("Raghu Snacks", [bill(8)], [expense], now)).toBe(
+      "Raghu Snacks\n20 November 2026\n\nSales: ₹100\nCost: ₹40\nExpenses: ₹15\nEstimated profit: ₹45\n\nTop items today\nSamosa: 5 sold, ₹100");
+  });
+  it("copies today's figures and clears the confirmation after two seconds", async () => {
+    vi.useFakeTimers(); vi.setSystemTime(now);
+    addExpense("snacks", expense);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    render(<OwnerScreen shopType="snacks" shopName="Raghu Snacks" bills={[bill(8)]} onEdit={() => {}} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy daily summary" })); });
+    expect(writeText).toHaveBeenCalledWith(dailySummaryText("Raghu Snacks", [bill(8)], [expense], now));
+    expect(screen.getByRole("button", { name: "Copied ✓" })).toBeEnabled();
+    act(() => { vi.advanceTimersByTime(1999); });
+    expect(screen.getByRole("button", { name: "Copied ✓" })).toBeEnabled();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(screen.getByRole("button", { name: "Copy daily summary" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: /^Last 7 days$/ }));
+    expect(screen.getByLabelText("Estimated profit")).toHaveTextContent(/^₹45$/);
+    expect(screen.getByRole("region", { name: "Daily breakdown" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Today$/ }));
+    expect(screen.getByLabelText("Estimated profit")).toHaveTextContent(/^₹45$/);
+  });
+  it.each(["unavailable", "denied"])("selects summary text when clipboard is %s", async (mode) => {
+    vi.useFakeTimers(); vi.setSystemTime(now);
+    vi.stubGlobal("navigator", mode === "denied" ? { clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } } : {});
+    render(<OwnerScreen shopType="snacks" shopName="Raghu Snacks" bills={[bill(8)]} onEdit={() => {}} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy daily summary" })); });
+    const text = screen.getByLabelText("Daily summary to copy") as HTMLTextAreaElement;
+    expect(text.value).toBe(dailySummaryText("Raghu Snacks", [bill(8)], [], now));
+    expect(text.selectionStart).toBe(0);
+    expect(text.selectionEnd).toBe(text.value.length);
+    expect(screen.queryByRole("button", { name: "Copied ✓" })).not.toBeInTheDocument();
+  });
   it("profit equals sales minus cost minus expenses, excluding other local days and unpaid bills", () => {
     const old = { ...bill(10), id: "old", paidAt: new Date(2026, 10, 19, 23, 59).toISOString() };
     const unpaid = { ...bill(10), status: "unpaid" } as unknown as PaidBill;
