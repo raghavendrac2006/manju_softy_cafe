@@ -2,15 +2,14 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { Pencil, Check, ReceiptText, History, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getShopTemplate, type ShopTemplate } from "@/data/shopTemplates";
+import { getVisibleShopTemplate, type ShopTemplate } from "@/data/shopTemplates";
 import { useShopStore } from "@/lib/shop-store";
 import { useBill } from "@/lib/bill-store";
-import { readBuyPrices, writeBuyPrices } from "@/lib/owner-data";
 
-export const Route = createFileRoute("/shop/$type")({
+export const Route = createFileRoute("/_authenticated/shop/$type")({
   validateSearch: (search: Record<string, unknown>): { edit?: boolean } => search["edit"] === true || search["edit"] === "true" ? { edit: true } : {},
   loader: ({ params }) => {
-    const t = getShopTemplate(params.type);
+    const t = getVisibleShopTemplate(params.type);
     if (!t) throw notFound();
     return { name: t.name };
   },
@@ -32,7 +31,7 @@ const BIG_BUTTON =
 
 function ShopPage() {
   const { type } = Route.useParams();
-  const template = getShopTemplate(type);
+  const template = getVisibleShopTemplate(type);
   const { settings, ready } = useShopStore();
   const { edit } = Route.useSearch();
   const [editing, setEditing] = useState(edit === true);
@@ -109,14 +108,14 @@ function EmptyItems({ template, onEdit }: { template: ShopTemplate; onEdit: () =
 }
 
 export function SetupForm({ template, onDone }: { template: ShopTemplate; onDone: () => void }) {
-  const { settings, saveSettings } = useShopStore();
+  const { settings, saveSettings, buyPrices: storedBuyPrices, saveBuyPrices } = useShopStore();
   const existing = settings[template.id];
   const [shopName, setShopName] = useState(existing?.shopName ?? "");
   const [upiId, setUpiId] = useState(existing?.upiId ?? "");
   const [error, setError] = useState("");
   const [buyPrices, setBuyPrices] = useState<Record<string, string>>({});
   useEffect(() => {
-    setBuyPrices(Object.fromEntries(Object.entries(readBuyPrices(template.id)).map(([id, value]) => [id, String(value)])));
+    setBuyPrices(Object.fromEntries(Object.entries(storedBuyPrices(template.id)).map(([id, value]) => [id, String(value)])));
   }, [template.id]);
   const Icon = template.icon;
   const canSave = shopName.trim().length > 0 && upiId.trim().length > 0;
@@ -127,10 +126,8 @@ export function SetupForm({ template, onDone }: { template: ShopTemplate; onDone
     if (!/^[\w.\-]+@[\w]+$/.test(upiId.trim())) return setError("Enter a valid UPI ID, like name@bank.");
     const entered = Object.entries(buyPrices).filter(([, value]) => value.trim() !== "");
     if (entered.some(([, value]) => !Number.isFinite(Number(value)) || Number(value) < 0)) return setError("Buy prices must be zero or more.");
-    if (existing && !writeBuyPrices(template.id, Object.fromEntries(entered.map(([id, value]) => [id, Number(value)])))) {
-      window.alert("Buy prices are available now, but this device could not save them for after a reload.");
-    }
     saveSettings(template.id, { shopName: shopName.trim(), upiId: upiId.trim() });
+    if (existing) saveBuyPrices(template.id, Object.fromEntries(entered.map(([id, value]) => [id, Number(value)])));
     onDone();
   };
 

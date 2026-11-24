@@ -1,0 +1,2 @@
+revoke delete, truncate on public.bills, public.expenses, public.shops, public.items, public.expense_names from authenticated;
+revoke all on public.bills, public.expenses, public.shops, public.items, public.expense_names from anon;

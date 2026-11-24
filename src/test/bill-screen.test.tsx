@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BillScreen } from "@/components/bill-screen";
 import { shopTemplates } from "@/data/shopTemplates";
-import { BillStoreProvider } from "@/lib/bill-store";
+import { TestStore as BillStoreProvider } from "@/test/memory-repo";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 

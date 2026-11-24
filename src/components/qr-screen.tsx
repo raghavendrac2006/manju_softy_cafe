@@ -3,6 +3,7 @@ import { ArrowLeft, Check, QrCode, ReceiptText, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ShopTemplate } from "@/data/shopTemplates";
 import { useBill } from "@/lib/bill-store";
+import { formatBillNumber } from "@/lib/cloud-repo";
 import { billTotal, buildUpiLink } from "@/lib/upi";
 import { rupees } from "@/components/bill-screen";
 
@@ -16,7 +17,7 @@ type Props = {
 };
 
 export function QrScreen({ template, shopName, upiId, onBack, onNewBill, onOpenSettings }: Props) {
-  const { quantities, setQuantities, paid, stored, markPaid } = useBill(template.id);
+  const { quantities, setQuantities, paid, number, hasDraft, markPaid } = useBill(template.id);
   const total = billTotal(template.items, quantities);
   const big = "h-16 w-full rounded-2xl text-xl font-bold [&_svg]:size-6!";
 
@@ -24,6 +25,7 @@ export function QrScreen({ template, shopName, upiId, onBack, onNewBill, onOpenS
     <div className="space-y-8 pb-8">
       <header className="space-y-2 text-center">
         <p className="break-words text-xl font-semibold text-primary">{shopName}</p>
+        {hasDraft && <p aria-label="Bill number" className="font-display text-3xl font-bold tabular-nums">Bill No. {formatBillNumber(number)}</p>}
         <p className="text-lg text-muted-foreground">Amount to pay</p>
         <p aria-label="Amount to pay" className="break-all font-display text-5xl font-bold tabular-nums">{rupees(total)}</p>
       </header>
@@ -53,7 +55,6 @@ export function QrScreen({ template, shopName, upiId, onBack, onNewBill, onOpenS
         {paid ? (
           <>
             <p role="status" className="flex items-center justify-center gap-2 text-3xl font-bold text-primary">Paid <Check className="size-8" /></p>
-            {!stored && <p role="alert" className="text-center text-lg text-muted-foreground">Paid, but this device could not save history. It is available until you reload.</p>}
             <Button className={big} onClick={() => { setQuantities({}); onNewBill(); }}><ReceiptText /> Start new bill</Button>
           </>
         ) : (

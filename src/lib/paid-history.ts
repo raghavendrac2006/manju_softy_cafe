@@ -3,7 +3,9 @@ export type PaidBill = {
   id: string;
   shopType: string;
   paidAt: string;
-  status: "paid";
+  status: "paid" | "cancelled";
+  /** Sequential per shop; null until the cloud assigns it (e.g. created offline). */
+  number?: number | null;
   items: PaidLine[];
   total: number;
 };

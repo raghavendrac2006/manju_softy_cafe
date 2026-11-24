@@ -1,11 +1,11 @@
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { QrScreen } from "@/components/qr-screen";
-import { getShopTemplate } from "@/data/shopTemplates";
+import { getVisibleShopTemplate } from "@/data/shopTemplates";
 import { useShopStore } from "@/lib/shop-store";
 
-export const Route = createFileRoute("/shop/$type_/qr")({
+export const Route = createFileRoute("/_authenticated/shop/$type_/qr")({
   loader: ({ params }) => {
-    const template = getShopTemplate(params.type);
+    const template = getVisibleShopTemplate(params.type);
     if (!template) throw notFound();
     return { name: template.name };
   },
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/shop/$type_/qr")({
 
 function QrPage() {
   const { type } = Route.useParams();
-  const template = getShopTemplate(type);
+  const template = getVisibleShopTemplate(type);
   const { settings, ready } = useShopStore();
   const navigate = useNavigate();
   if (!template) throw notFound();

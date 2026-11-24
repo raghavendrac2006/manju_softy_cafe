@@ -3,7 +3,8 @@ import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { QrScreen } from "@/components/qr-screen";
 import { shopTemplates } from "@/data/shopTemplates";
-import { BillStoreProvider, useBill } from "@/lib/bill-store";
+import { useBill } from "@/lib/bill-store";
+import { TestStore as BillStoreProvider } from "@/test/memory-repo";
 import { buildUpiLink } from "@/lib/upi";
 
 afterEach(cleanup);

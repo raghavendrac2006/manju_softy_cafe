@@ -2,7 +2,7 @@ import { todaySummary, type PaidBill } from "@/lib/paid-history";
 
 export type BuyPrices = Record<string, number>;
 export const categories = ["Milk", "Sugar", "Electricity", "Rent", "Salary", "Other"] as const;
-export type Expense = { id: string; amount: number; category: typeof categories[number]; note: string; date: string };
+export type Expense = { id: string; amount: number; category: string; note: string; date: string; status?: "active" | "void" };
 export const buyPricesKey = (shop: string) => `buy-prices-v1:${shop}`;
 export const expensesKey = (shop: string) => `expenses-v1:${shop}`;
 const fallback = new Map<string, unknown>();
@@ -20,6 +20,7 @@ export function readBuyPrices(shop: string): BuyPrices {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   return Object.fromEntries(Object.entries(raw).filter(([, value]) => typeof value === "number" && Number.isFinite(value) && value >= 0));
 }
+/** Kept only for tests and the one-time cloud upload; the cloud is the source of truth now. */
 export const writeBuyPrices = (shop: string, prices: BuyPrices) => write(buyPricesKey(shop), prices);
 export function localDate(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -34,23 +35,14 @@ export function readExpenses(shop: string): Expense[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((entry): entry is Expense => entry && typeof entry.id === "string"
     && typeof entry.amount === "number" && Number.isFinite(entry.amount) && entry.amount > 0
-    && categories.includes(entry.category) && typeof entry.note === "string"
+    && typeof entry.category === "string" && entry.category.length > 0 && typeof entry.note === "string"
     && typeof entry.date === "string" && validDate(entry.date));
-}
-export const writeExpenses = (shop: string, expenses: Expense[]) => write(expensesKey(shop), expenses);
-export function addExpense(shop: string, expense: Expense) {
-  const expenses = [...readExpenses(shop), expense];
-  return { expenses, stored: writeExpenses(shop, expenses) };
-}
-export function deleteExpense(shop: string, id: string) {
-  const expenses = readExpenses(shop).filter((expense) => expense.id !== id);
-  return { expenses, stored: writeExpenses(shop, expenses) };
 }
 export function ownerSummary(bills: PaidBill[], expenses: Expense[], now: Date) {
   const today = todaySummary(bills, now);
   const cost = today.bills.reduce((sum, bill) => sum + bill.items.reduce((s, line) => s + (line.costPerUnit ?? 0) * line.quantity, 0), 0);
   const todaysExpenses = expenses.filter((expense) => expense.date === localDate(now));
-  const expenseTotal = todaysExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const expenseTotal = todaysExpenses.filter((expense) => expense.status !== "void").reduce((sum, expense) => sum + expense.amount, 0);
   const round = (value: number) => Math.round(value * 100) / 100;
   return { sales: today.total, cost: round(cost), expenses: round(expenseTotal),
     profit: round(today.total - cost - expenseTotal), todaysExpenses,

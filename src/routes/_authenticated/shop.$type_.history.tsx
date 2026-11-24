@@ -1,32 +1,31 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { OwnerScreen } from "@/components/owner-screen";
-import { getShopTemplate } from "@/data/shopTemplates";
+import { HistoryScreen } from "@/components/history-screen";
+import { getVisibleShopTemplate } from "@/data/shopTemplates";
 import { usePaidHistory } from "@/lib/bill-store";
 import { useShopStore } from "@/lib/shop-store";
 
-export const Route = createFileRoute("/shop/$type_/owner")({
+export const Route = createFileRoute("/_authenticated/shop/$type_/history")({
   loader: ({ params }) => {
-    const template = getShopTemplate(params.type);
+    const template = getVisibleShopTemplate(params.type);
     if (!template) throw notFound();
     return { name: template.name };
   },
   head: ({ loaderData }) => ({ meta: [
-    { title: `Profit & Expenses · ${loaderData?.name ?? "Shop"} — Counter` },
-    { name: "description", content: "Track today's sales, item costs, expenses and estimated shop profit in Counter." },
-    { property: "og:title", content: `Profit & Expenses · ${loaderData?.name ?? "Shop"} — Counter` },
-    { property: "og:description", content: "Daily sales, costs and expenses for your local shop." },
+    { title: `Paid history · ${loaderData?.name ?? "Shop"} — Counter` },
+    { name: "description", content: "See today's paid bills, items, and total for your shop in Counter." },
+    { property: "og:title", content: `Paid history · ${loaderData?.name ?? "Shop"} — Counter` },
+    { property: "og:description", content: "Daily paid bill totals and itemized shop history." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
-  component: OwnerPage,
+  component: HistoryPage,
 });
 
-function OwnerPage() {
+function HistoryPage() {
   const { type } = Route.useParams();
-  const navigate = Route.useNavigate();
-  const template = getShopTemplate(type);
+  const template = getVisibleShopTemplate(type);
   const history = usePaidHistory(type);
   const { settings, ready } = useShopStore();
   if (!template) throw notFound();
@@ -35,7 +34,6 @@ function OwnerPage() {
     <Button asChild variant="outline" className="h-14 w-full rounded-2xl text-lg font-semibold">
       <Link to="/shop/$type" params={{ type }}><ArrowLeft className="size-6!" /> Back to shop</Link>
     </Button>
-    <OwnerScreen shopType={type} shopName={settings[type]?.shopName ?? template.name} bills={history.bills}
-      onEdit={() => navigate({ to: "/shop/$type", params: { type }, search: { edit: true } })} />
+    <HistoryScreen shopName={settings[type]?.shopName ?? template.name} bills={history.bills} onCancel={history.cancelBill} onFind={history.findBill} />
   </div>;
 }

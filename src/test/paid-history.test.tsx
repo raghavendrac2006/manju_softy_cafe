@@ -1,11 +1,13 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BillStoreProvider, useBill, usePaidHistory } from "@/lib/bill-store";
+import { useBill, usePaidHistory } from "@/lib/bill-store";
 import { HistoryScreen } from "@/components/history-screen";
 import { QrScreen } from "@/components/qr-screen";
+import { SyncBadge } from "@/components/sync-badge";
 import { getShopTemplate } from "@/data/shopTemplates";
-import { historyKey, readPaidHistory, todaySummary, writePaidHistory, type PaidBill } from "@/lib/paid-history";
+import { todaySummary, type PaidBill } from "@/lib/paid-history";
+import { createMemoryRepo, TestStore, type MemoryRepo } from "@/test/memory-repo";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -19,38 +21,33 @@ function Seed() {
   return null;
 }
 function History() {
-  const { bills, ready } = usePaidHistory("snacks");
-  return ready ? <HistoryScreen shopName="Test Snacks" bills={bills} /> : null;
+  const { bills, ready, cancelBill, findBill } = usePaidHistory("snacks");
+  return ready ? <HistoryScreen shopName="Test Snacks" bills={bills} onCancel={cancelBill} onFind={findBill} /> : null;
 }
-function openPayment() {
-  return render(<BillStoreProvider><Seed /><QrScreen template={template} shopName="Test Snacks" upiId="snacks@bank"
-    onBack={() => {}} onNewBill={() => {}} onOpenSettings={() => {}} /><History /></BillStoreProvider>);
+const qr = <QrScreen template={template} shopName="Test Snacks" upiId="snacks@bank" onBack={() => {}} onNewBill={() => {}} onOpenSettings={() => {}} />;
+function openPayment(repo: MemoryRepo) {
+  return render(<TestStore repo={repo}><SyncBadge /><Seed />{qr}<History /></TestStore>);
 }
 function saved(id: string, total: number, date: Date): PaidBill {
-  return { id, shopType: "snacks", status: "paid", paidAt: date.toISOString(), total,
-    items: [{ name: "Samosa", quantity: 2, price: 20 }] };
+  return { id, shopType: "snacks", status: "paid", paidAt: date.toISOString(), total, items: [{ name: "Samosa", quantity: 2, price: 20 }] };
 }
+const paidRows = (repo: MemoryRepo) => repo.db.bills.filter((row) => row.status === "paid");
 
 describe("Paid bills", () => {
-  it("marks the current bill once, snapshots items, and cannot save it again after QR navigation", () => {
-    const view = openPayment();
+  it("marks the current bill once and snapshots its items in the cloud", async () => {
+    const repo = createMemoryRepo();
+    openPayment(repo);
     const mark = screen.getByRole("button", { name: "Mark as paid" });
     const start = new Date();
     fireEvent.click(mark);
     fireEvent.click(mark);
-    const history = readPaidHistory("snacks");
-    expect(history).toHaveLength(1);
-    const bill = history[0];
-    if (!bill) throw new Error("Paid bill was not saved");
-    expect(bill).toMatchObject({ shopType: "snacks", status: "paid", total: 80,
+    await waitFor(() => expect(screen.getByLabelText("Save status")).toHaveTextContent("Saved ✓"));
+    expect(paidRows(repo)).toHaveLength(1);
+    const bill = paidRows(repo)[0];
+    expect(bill).toMatchObject({ shopType: "snacks", status: "paid", total: 80, number: 1,
       items: [{ name: "Samosa", quantity: 2, price: 20 }, { name: "Vanilla Cone", quantity: 1, price: 40 }] });
-    expect(Date.parse(bill.paidAt)).toBeGreaterThanOrEqual(start.getTime());
-    expect(screen.getByRole("button", { name: "Start new bill" })).toBeEnabled();
-    view.rerender(<BillStoreProvider><History /></BillStoreProvider>);
-    view.rerender(<BillStoreProvider><QrScreen template={template} shopName="Test Snacks" upiId="snacks@bank"
-      onBack={() => {}} onNewBill={() => {}} onOpenSettings={() => {}} /></BillStoreProvider>);
+    expect(Date.parse(bill?.paidAt ?? "")).toBeGreaterThanOrEqual(start.getTime());
     expect(screen.queryByRole("button", { name: "Mark as paid" })).not.toBeInTheDocument();
-    expect(readPaidHistory("snacks")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Start new bill" }));
     expect(screen.getByLabelText("Amount to pay")).toHaveTextContent(/^₹0$/);
     expect(screen.getByRole("button", { name: "Mark as paid" })).toBeDisabled();
@@ -68,35 +65,37 @@ describe("Paid bills", () => {
   });
 
   it("shows the requested empty state when no bills exist today", () => {
-    render(<HistoryScreen shopName="Test Snacks" bills={[]} />);
+    render(<HistoryScreen shopName="Test Snacks" bills={[]} onCancel={() => {}} onFind={async () => null} />);
     expect(screen.getByText("No paid bills yet today.")).toBeInTheDocument();
     expect(screen.getByLabelText("Today's total")).toHaveTextContent(/^₹0$/);
   });
 
-  it("history survives a new provider reading storage, while the draft clears", () => {
-    const view = openPayment();
+  it("history comes back from the cloud after a reload, while the draft clears", async () => {
+    const repo = createMemoryRepo();
+    const view = openPayment(repo);
     fireEvent.click(screen.getByRole("button", { name: "Mark as paid" }));
+    await waitFor(() => expect(paidRows(repo)).toHaveLength(1));
     view.unmount();
-    render(<BillStoreProvider><History /><QrScreen template={template} shopName="Test Snacks" upiId="snacks@bank"
-      onBack={() => {}} onNewBill={() => {}} onOpenSettings={() => {}} /></BillStoreProvider>);
-    expect(screen.getByLabelText("Today's total")).toHaveTextContent(/^₹80$/);
+    render(<TestStore repo={repo}>{qr}<History /></TestStore>);
+    await waitFor(() => expect(screen.getByLabelText("Today's total")).toHaveTextContent(/^₹80$/));
     expect(screen.getByLabelText("Paid bills today")).toHaveTextContent("1 paid bill");
     expect(screen.getByLabelText("Amount to pay")).toHaveTextContent(/^₹0$/);
     fireEvent.click(screen.getByRole("button", { expanded: false }));
     expect(screen.getByText("Samosa")).toBeInTheDocument();
-    expect(readPaidHistory("barber")).toEqual([]);
   });
 
-  it("handles corrupted or unavailable storage and retains a paid bill in memory", () => {
-    localStorage.setItem(historyKey("snacks"), "broken json");
-    expect(readPaidHistory("snacks")).toEqual([]);
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
-    expect(readPaidHistory("snacks")).toEqual([]);
-    expect(writePaidHistory("snacks", [])).toBe(false);
-    openPayment();
+  it("keeps a paid bill on screen when offline and uploads it once on reconnect", async () => {
+    const repo = createMemoryRepo();
+    repo.setOnline(false);
+    openPayment(repo);
     fireEvent.click(screen.getByRole("button", { name: "Mark as paid" }));
+    await waitFor(() => expect(screen.getByLabelText("Save status")).toHaveTextContent("Offline · will retry"));
     expect(screen.getByLabelText("Today's total")).toHaveTextContent(/^₹80$/);
     expect(screen.getByRole("button", { name: "Start new bill" })).toBeEnabled();
+    expect(paidRows(repo)).toHaveLength(0);
+    repo.setOnline(true);
+    await act(async () => { window.dispatchEvent(new Event("online")); });
+    await waitFor(() => expect(screen.getByLabelText("Save status")).toHaveTextContent("Saved ✓"));
+    expect(paidRows(repo)).toHaveLength(1);
   });
 });

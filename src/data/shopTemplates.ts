@@ -38,8 +38,8 @@ export const shopTemplates: ShopTemplate[] = [
   },
   {
     id: "snacks",
-    name: "Snacks & Ice Cream",
-    tagline: "Quick bites & cool treats",
+    name: "Ice Cream Shop",
+    tagline: "Cones, snacks & cool treats",
     icon: IceCreamCone,
     items: [
       { id: "samosa", name: "Samosa", price: 20 },
@@ -52,3 +52,8 @@ export const shopTemplates: ShopTemplate[] = [
 ];
 
 export const getShopTemplate = (id: string) => shopTemplates.find((t) => t.id === id);
+
+/** Shop types shown in the app. The others stay as data so they can come back later. */
+export const visibleShopTypes = ["snacks"];
+export const defaultShopType = "snacks";
+export const getVisibleShopTemplate = (id: string) => visibleShopTypes.includes(id) ? getShopTemplate(id) : undefined;

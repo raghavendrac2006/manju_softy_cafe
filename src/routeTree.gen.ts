@@ -10,72 +10,91 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ShopTypeRouteImport } from './routes/shop.$type'
-import { Route as ShopTypeBillRouteImport } from './routes/shop.$type_.bill'
-import { Route as ShopTypeHistoryRouteImport } from './routes/shop.$type_.history'
-import { Route as ShopTypeOwnerRouteImport } from './routes/shop.$type_.owner'
-import { Route as ShopTypeQrRouteImport } from './routes/shop.$type_.qr'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedShopTypeRouteImport } from './routes/_authenticated/shop.$type'
+import { Route as AuthenticatedShopTypeBillRouteImport } from './routes/_authenticated/shop.$type_.bill'
+import { Route as AuthenticatedShopTypeHistoryRouteImport } from './routes/_authenticated/shop.$type_.history'
+import { Route as AuthenticatedShopTypeOwnerRouteImport } from './routes/_authenticated/shop.$type_.owner'
+import { Route as AuthenticatedShopTypeQrRouteImport } from './routes/_authenticated/shop.$type_.qr'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ShopTypeRoute = ShopTypeRouteImport.update({
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedShopTypeRoute = AuthenticatedShopTypeRouteImport.update({
   id: '/shop/$type',
   path: '/shop/$type',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ShopTypeBillRoute = ShopTypeBillRouteImport.update({
-  id: '/shop/$type_/bill',
-  path: '/shop/$type/bill',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ShopTypeHistoryRoute = ShopTypeHistoryRouteImport.update({
-  id: '/shop/$type_/history',
-  path: '/shop/$type/history',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ShopTypeOwnerRoute = ShopTypeOwnerRouteImport.update({
-  id: '/shop/$type_/owner',
-  path: '/shop/$type/owner',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ShopTypeQrRoute = ShopTypeQrRouteImport.update({
+const AuthenticatedShopTypeBillRoute =
+  AuthenticatedShopTypeBillRouteImport.update({
+    id: '/shop/$type_/bill',
+    path: '/shop/$type/bill',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedShopTypeHistoryRoute =
+  AuthenticatedShopTypeHistoryRouteImport.update({
+    id: '/shop/$type_/history',
+    path: '/shop/$type/history',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedShopTypeOwnerRoute =
+  AuthenticatedShopTypeOwnerRouteImport.update({
+    id: '/shop/$type_/owner',
+    path: '/shop/$type/owner',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedShopTypeQrRoute = AuthenticatedShopTypeQrRouteImport.update({
   id: '/shop/$type_/qr',
   path: '/shop/$type/qr',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/shop/$type': typeof ShopTypeRoute
-  '/shop/$type/bill': typeof ShopTypeBillRoute
-  '/shop/$type/history': typeof ShopTypeHistoryRoute
-  '/shop/$type/owner': typeof ShopTypeOwnerRoute
-  '/shop/$type/qr': typeof ShopTypeQrRoute
+  '/auth': typeof AuthRoute
+  '/shop/$type': typeof AuthenticatedShopTypeRoute
+  '/shop/$type/bill': typeof AuthenticatedShopTypeBillRoute
+  '/shop/$type/history': typeof AuthenticatedShopTypeHistoryRoute
+  '/shop/$type/owner': typeof AuthenticatedShopTypeOwnerRoute
+  '/shop/$type/qr': typeof AuthenticatedShopTypeQrRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/shop/$type': typeof ShopTypeRoute
-  '/shop/$type/bill': typeof ShopTypeBillRoute
-  '/shop/$type/history': typeof ShopTypeHistoryRoute
-  '/shop/$type/owner': typeof ShopTypeOwnerRoute
-  '/shop/$type/qr': typeof ShopTypeQrRoute
+  '/auth': typeof AuthRoute
+  '/shop/$type': typeof AuthenticatedShopTypeRoute
+  '/shop/$type/bill': typeof AuthenticatedShopTypeBillRoute
+  '/shop/$type/history': typeof AuthenticatedShopTypeHistoryRoute
+  '/shop/$type/owner': typeof AuthenticatedShopTypeOwnerRoute
+  '/shop/$type/qr': typeof AuthenticatedShopTypeQrRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/shop/$type': typeof ShopTypeRoute
-  '/shop/$type_/bill': typeof ShopTypeBillRoute
-  '/shop/$type_/history': typeof ShopTypeHistoryRoute
-  '/shop/$type_/owner': typeof ShopTypeOwnerRoute
-  '/shop/$type_/qr': typeof ShopTypeQrRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/shop/$type': typeof AuthenticatedShopTypeRoute
+  '/_authenticated/shop/$type_/bill': typeof AuthenticatedShopTypeBillRoute
+  '/_authenticated/shop/$type_/history': typeof AuthenticatedShopTypeHistoryRoute
+  '/_authenticated/shop/$type_/owner': typeof AuthenticatedShopTypeOwnerRoute
+  '/_authenticated/shop/$type_/qr': typeof AuthenticatedShopTypeQrRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/shop/$type'
     | '/shop/$type/bill'
     | '/shop/$type/history'
@@ -84,6 +103,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth'
     | '/shop/$type'
     | '/shop/$type/bill'
     | '/shop/$type/history'
@@ -92,20 +112,19 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/shop/$type'
-    | '/shop/$type_/bill'
-    | '/shop/$type_/history'
-    | '/shop/$type_/owner'
-    | '/shop/$type_/qr'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/shop/$type'
+    | '/_authenticated/shop/$type_/bill'
+    | '/_authenticated/shop/$type_/history'
+    | '/_authenticated/shop/$type_/owner'
+    | '/_authenticated/shop/$type_/qr'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ShopTypeRoute: typeof ShopTypeRoute
-  ShopTypeBillRoute: typeof ShopTypeBillRoute
-  ShopTypeHistoryRoute: typeof ShopTypeHistoryRoute
-  ShopTypeOwnerRoute: typeof ShopTypeOwnerRoute
-  ShopTypeQrRoute: typeof ShopTypeQrRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -117,51 +136,81 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/shop/$type': {
-      id: '/shop/$type'
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/shop/$type': {
+      id: '/_authenticated/shop/$type'
       path: '/shop/$type'
       fullPath: '/shop/$type'
-      preLoaderRoute: typeof ShopTypeRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedShopTypeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/shop/$type_/bill': {
-      id: '/shop/$type_/bill'
+    '/_authenticated/shop/$type_/bill': {
+      id: '/_authenticated/shop/$type_/bill'
       path: '/shop/$type/bill'
       fullPath: '/shop/$type/bill'
-      preLoaderRoute: typeof ShopTypeBillRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedShopTypeBillRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/shop/$type_/history': {
-      id: '/shop/$type_/history'
+    '/_authenticated/shop/$type_/history': {
+      id: '/_authenticated/shop/$type_/history'
       path: '/shop/$type/history'
       fullPath: '/shop/$type/history'
-      preLoaderRoute: typeof ShopTypeHistoryRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedShopTypeHistoryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/shop/$type_/owner': {
-      id: '/shop/$type_/owner'
+    '/_authenticated/shop/$type_/owner': {
+      id: '/_authenticated/shop/$type_/owner'
       path: '/shop/$type/owner'
       fullPath: '/shop/$type/owner'
-      preLoaderRoute: typeof ShopTypeOwnerRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedShopTypeOwnerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/shop/$type_/qr': {
-      id: '/shop/$type_/qr'
+    '/_authenticated/shop/$type_/qr': {
+      id: '/_authenticated/shop/$type_/qr'
       path: '/shop/$type/qr'
       fullPath: '/shop/$type/qr'
-      preLoaderRoute: typeof ShopTypeQrRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedShopTypeQrRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedShopTypeRoute: typeof AuthenticatedShopTypeRoute
+  AuthenticatedShopTypeBillRoute: typeof AuthenticatedShopTypeBillRoute
+  AuthenticatedShopTypeHistoryRoute: typeof AuthenticatedShopTypeHistoryRoute
+  AuthenticatedShopTypeOwnerRoute: typeof AuthenticatedShopTypeOwnerRoute
+  AuthenticatedShopTypeQrRoute: typeof AuthenticatedShopTypeQrRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedShopTypeRoute: AuthenticatedShopTypeRoute,
+  AuthenticatedShopTypeBillRoute: AuthenticatedShopTypeBillRoute,
+  AuthenticatedShopTypeHistoryRoute: AuthenticatedShopTypeHistoryRoute,
+  AuthenticatedShopTypeOwnerRoute: AuthenticatedShopTypeOwnerRoute,
+  AuthenticatedShopTypeQrRoute: AuthenticatedShopTypeQrRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ShopTypeRoute: ShopTypeRoute,
-  ShopTypeBillRoute: ShopTypeBillRoute,
-  ShopTypeHistoryRoute: ShopTypeHistoryRoute,
-  ShopTypeOwnerRoute: ShopTypeOwnerRoute,
-  ShopTypeQrRoute: ShopTypeQrRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

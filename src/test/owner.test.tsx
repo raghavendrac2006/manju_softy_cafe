@@ -2,10 +2,13 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OwnerScreen } from "@/components/owner-screen";
-import { BillStoreProvider, useBill } from "@/lib/bill-store";
+import { useBill } from "@/lib/bill-store";
+import { useShopStore } from "@/lib/cloud-store";
+import { createMemoryRepo, OwnerWithStore, TestStore } from "@/test/memory-repo";
 import { getShopTemplate } from "@/data/shopTemplates";
-import { readPaidHistory, type PaidBill } from "@/lib/paid-history";
-import { addExpense, dailySummaryText, deleteExpense, localDate, ownerSummary, readBuyPrices, readExpenses, topItemsToday, weeklySummary, writeBuyPrices, type Expense } from "@/lib/owner-data";
+import type { PaidBill } from "@/lib/paid-history";
+import { dailySummaryText, localDate, ownerSummary, topItemsToday, weeklySummary, type Expense } from "@/lib/owner-data";
+import { waitFor } from "@testing-library/react";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -65,12 +68,13 @@ describe("Owner profit and expenses", () => {
   });
   it("copies today's figures and clears the confirmation after two seconds", async () => {
     vi.useFakeTimers(); vi.setSystemTime(now);
-    addExpense("snacks", expense);
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    render(<OwnerScreen shopType="snacks" shopName="Raghu Snacks" bills={[bill(8)]} onEdit={() => {}} />);
+    const repo = createMemoryRepo();
+    repo.db.expenses.push({ ...expense, shopType: "snacks", status: "active", userId: "owner-a" });
+    render(<TestStore repo={repo} initial={{ expenses: [{ ...expense, shopType: "snacks", status: "active" }] }}><OwnerWithStore bills={[bill(8)]} /></TestStore>);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy daily summary" })); });
-    expect(writeText).toHaveBeenCalledWith(dailySummaryText("Raghu Snacks", [bill(8)], [expense], now));
+    expect(writeText).toHaveBeenCalledWith(dailySummaryText("Raghu Snacks", [bill(8)], [{ ...expense, status: "active" }], now));
     expect(screen.getByRole("button", { name: "Copied ✓" })).toBeEnabled();
     act(() => { vi.advanceTimersByTime(1999); });
     expect(screen.getByRole("button", { name: "Copied ✓" })).toBeEnabled();
@@ -85,7 +89,7 @@ describe("Owner profit and expenses", () => {
   it.each(["unavailable", "denied"])("selects summary text when clipboard is %s", async (mode) => {
     vi.useFakeTimers(); vi.setSystemTime(now);
     vi.stubGlobal("navigator", mode === "denied" ? { clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } } : {});
-    render(<OwnerScreen shopType="snacks" shopName="Raghu Snacks" bills={[bill(8)]} onEdit={() => {}} />);
+    render(<TestStore><OwnerWithStore bills={[bill(8)]} /></TestStore>);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy daily summary" })); });
     const text = screen.getByLabelText("Daily summary to copy") as HTMLTextAreaElement;
     expect(text.value).toBe(dailySummaryText("Raghu Snacks", [bill(8)], [], now));
@@ -93,70 +97,59 @@ describe("Owner profit and expenses", () => {
     expect(text.selectionEnd).toBe(text.value.length);
     expect(screen.queryByRole("button", { name: "Copied ✓" })).not.toBeInTheDocument();
   });
-  it("profit equals sales minus cost minus expenses, excluding other local days and unpaid bills", () => {
+  it("profit equals sales minus cost minus expenses, excluding other local days, unpaid bills and void expenses", () => {
     const old = { ...bill(10), id: "old", paidAt: new Date(2026, 10, 19, 23, 59).toISOString() };
     const unpaid = { ...bill(10), status: "unpaid" } as unknown as PaidBill;
-    const summary = ownerSummary([bill(8), old, unpaid], [expense, { ...expense, id: "old", date: "2026-11-19", amount: 900 }], now);
+    const cancelled: PaidBill = { ...bill(10), id: "cancelled", status: "cancelled" };
+    const summary = ownerSummary([bill(8), old, unpaid, cancelled], [expense, { ...expense, id: "void", status: "void", amount: 70 },
+      { ...expense, id: "old", date: "2026-11-19", amount: 900 }], now);
     expect(summary).toMatchObject({ sales: 100, cost: 40, expenses: 15, profit: 45, missingBuyPrice: false });
   });
   it("an old bill without buy prices has zero cost and shows the warning", () => {
     expect(ownerSummary([bill()], [], now)).toMatchObject({ cost: 0, profit: 100, missingBuyPrice: true });
     const currentBill = { ...bill(), paidAt: new Date().toISOString() };
-    render(<OwnerScreen shopType="snacks" shopName="Snacks" bills={[currentBill]} onEdit={() => {}} />);
+    render(<TestStore><OwnerWithStore bills={[currentBill]} /></TestStore>);
     expect(screen.getByRole("note")).toHaveTextContent("Some items have no buy price, so profit may be higher than it really is.");
   });
-  it("snapshots buy price at payment and later edits cannot change past cost", () => {
-    writeBuyPrices("snacks", { samosa: 8 });
-    render(<BillStoreProvider><Payment /></BillStoreProvider>);
+  it("snapshots buy price at payment and later edits cannot change past cost", async () => {
+    const repo = createMemoryRepo();
+    function EditPrice() { const { saveBuyPrices } = useShopStore(); return <button onClick={() => saveBuyPrices("snacks", { samosa: 14 })}>Edit</button>; }
+    render(<TestStore repo={repo} initial={{ buyPrices: { snacks: { samosa: 8 } }, hasItems: { snacks: true } }}><Payment /><EditPrice /></TestStore>);
     fireEvent.click(screen.getByText("Pay"));
-    writeBuyPrices("snacks", { samosa: 14 });
-    const saved = readPaidHistory("snacks");
-    expect(saved[0]?.items[0]).toMatchObject({ quantity: 2, costPerUnit: 8, hasBuyPrice: true });
+    fireEvent.click(screen.getByText("Edit"));
+    await waitFor(() => expect(repo.db.prices["owner-a"]?.["snacks"]?.["samosa"]).toBe(14));
+    await waitFor(() => expect(repo.db.bills.find((row) => row.status === "paid")?.items[0]).toMatchObject({ quantity: 2, costPerUnit: 8, hasBuyPrice: true }));
+    const saved = repo.db.bills.filter((row) => row.status === "paid") as PaidBill[];
     expect(ownerSummary(saved, [], new Date()).cost).toBe(16);
-    expect(readBuyPrices("snacks")["samosa"]).toBe(14);
   });
-  it("blank prices default to zero but remain marked missing in the paid snapshot", () => {
-    expect(readBuyPrices("snacks")).toEqual({});
-    render(<BillStoreProvider><Payment /></BillStoreProvider>);
+  it("blank prices default to zero but remain marked missing in the paid snapshot", async () => {
+    const repo = createMemoryRepo();
+    render(<TestStore repo={repo}><Payment /></TestStore>);
     fireEvent.click(screen.getByText("Pay"));
-    expect(readPaidHistory("snacks")[0]?.items[0]).toMatchObject({ costPerUnit: 0, hasBuyPrice: false });
-    expect(ownerSummary(readPaidHistory("snacks"), [], new Date()).missingBuyPrice).toBe(true);
+    await waitFor(() => expect(repo.db.bills.find((row) => row.status === "paid")?.items[0]).toMatchObject({ costPerUnit: 0, hasBuyPrice: false }));
+    expect(ownerSummary(repo.db.bills.filter((row) => row.status === "paid") as PaidBill[], [], new Date()).missingBuyPrice).toBe(true);
   });
   it("an explicit zero buy price is not missing", () => {
     expect(ownerSummary([bill(0)], [], now)).toMatchObject({ cost: 0, missingBuyPrice: false });
   });
-  it("expenses save, reload and delete only in their own shop", () => {
-    expect(addExpense("snacks", expense).stored).toBe(true);
-    expect(readExpenses("snacks")).toEqual([expense]);
-    expect(readExpenses("barber")).toEqual([]);
-    expect(deleteExpense("snacks", expense.id).expenses).toEqual([]);
-    expect(readExpenses("snacks")).toEqual([]);
-  });
-  it("keeps the latest buy prices and deleted expenses when storage writes fail", () => {
-    writeBuyPrices("fallback-shop", { item: 8 });
-    addExpense("fallback-shop", expense);
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
-    expect(writeBuyPrices("fallback-shop", { item: 12 })).toBe(false);
-    expect(readBuyPrices("fallback-shop")["item"]).toBe(12);
-    expect(deleteExpense("fallback-shop", expense.id).stored).toBe(false);
-    expect(readExpenses("fallback-shop")).toEqual([]);
-  });
-  it("shows the empty state and saves and confirms expense deletion through the form", () => {
-    render(<OwnerScreen shopType="snacks" shopName="Snacks" bills={[]} onEdit={() => {}} />);
+  it("shows the empty state, saves an expense, and voids it only after confirmation without deleting it", async () => {
+    const repo = createMemoryRepo();
+    render(<TestStore repo={repo}><OwnerWithStore bills={[]} shopName="Snacks" /></TestStore>);
     expect(screen.getByText("No expenses added today.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Amount (₹)"), { target: { value: "25" } });
     fireEvent.change(screen.getByLabelText("Category"), { target: { value: "Sugar" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(readExpenses("snacks")[0]).toMatchObject({ amount: 25, category: "Sugar", date: localDate(new Date()) });
     expect(screen.getByLabelText("Estimated profit")).toHaveTextContent(/^₹-25$/);
+    await waitFor(() => expect(repo.db.expenses[0]).toMatchObject({ amount: 25, category: "Sugar", date: localDate(new Date()), status: "active" }));
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    fireEvent.click(screen.getByRole("button", { name: "Delete Sugar expense" }));
-    expect(readExpenses("snacks")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Void Sugar expense" }));
+    expect(screen.getByLabelText("Estimated profit")).toHaveTextContent(/^₹-25$/);
     confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByRole("button", { name: "Delete Sugar expense" }));
-    expect(readExpenses("snacks")).toHaveLength(0);
-    expect(screen.getByText("No expenses added today.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Void Sugar expense" }));
+    expect(screen.getByLabelText("Estimated profit")).toHaveTextContent(/^₹0$/);
+    expect(screen.getByText("Void")).toBeInTheDocument();
+    await waitFor(() => expect(repo.db.expenses).toEqual([expect.objectContaining({ category: "Sugar", status: "void" })]));
   });
 });

@@ -2,12 +2,13 @@ import { ArrowRight, Minus, Plus, ReceiptText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ShopTemplate } from "@/data/shopTemplates";
 import { useBill } from "@/lib/bill-store";
+import { formatBillNumber } from "@/lib/cloud-repo";
 import { billTotal } from "@/lib/upi";
 
 export const rupees = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 
 export function BillScreen({ template, shopName, onNext }: { template: ShopTemplate; shopName: string; onNext: () => void }) {
-  const { quantities, setQuantities } = useBill(template.id);
+  const { quantities, setQuantities, number, hasDraft } = useBill(template.id);
   const lines = template.items.filter((item) => (quantities[item.id] ?? 0) > 0);
   const total = billTotal(template.items, quantities);
   const changeQuantity = (id: string, delta: number) => {
@@ -25,6 +26,10 @@ export function BillScreen({ template, shopName, onNext }: { template: ShopTempl
         <h1 className="flex items-center gap-3 font-display text-3xl font-bold">
           <ReceiptText className="size-8 shrink-0" /> New bill
         </h1>
+        <p aria-label="Bill number" className="font-display text-4xl font-bold tabular-nums">
+          Bill No. {hasDraft ? formatBillNumber(number) : "—"}
+        </p>
+        {!hasDraft && <p className="text-lg text-muted-foreground">A number is given when you add the first item.</p>}
       </header>
 
       <section aria-labelledby="bill-items-heading" className="space-y-4">
