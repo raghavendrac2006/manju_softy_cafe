@@ -1,5 +1,8 @@
-# Day 6 owner summaries
+# Day 7 Ice Cream shop + cloud
 
-- [x] Add local-calendar seven-day totals and daily rows.
-- [x] Add today's top three items and copyable daily summary with clipboard fallback.
-- [x] Verify summary rules and the Snacks & Ice Cream flow on phone and desktop.
+- [x] Show only the Ice Cream Shop; keep other templates as hidden data.
+- [x] Cloud database with owner email sign-in; each owner sees only their data.
+- [x] Sequential bill numbers, Find bill search, cancel bills and void expenses (no deletes).
+- [x] One-time upload of earlier phone records, Saving…/Saved ✓ status, offline retry.
+- [x] Owner profit, weekly view and copy summary reading from the cloud.
+- [x] Tests for numbering, cancelled bills, no deletes and owner-only access.

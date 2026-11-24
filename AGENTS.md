@@ -30,12 +30,13 @@ use the editor.
 <!-- LOVABLE:END -->
 
 <!-- AGENT-MEMORY:BEGIN -->
-- Keep bill quantities in the in-memory BillStoreProvider keyed by shop type, so the bill survives bill↔QR navigation but not reloads, without altering shop settings.
-- Use the unnested shop bill route so it renders independently of the shop detail page, which has no child outlet.
 - Keep the fixed bill total above the 89px Home navigation plus the device safe-area inset, so both remain accessible.
-- Keep paid snapshots and draft payment identity in BillStoreProvider; save validated snapshots to per-shop localStorage with an in-memory fallback, so repeat payment clicks cannot duplicate history.
 - Use unnested history routes and local-device calendar days for daily summaries, so history mounts independently and midnight totals match the shop's clock.
-- Keep per-shop buy prices and dated expenses in owner-data with guarded localStorage and an in-memory fallback; snapshot cost and missing-price identity at payment so past profit never depends on current prices.
 - Use an unnested owner route and optional shop edit search state so owner navigation opens the actual edit form without changing the billing routes.
 - Derive weekly rows, top-item rankings, and clipboard summaries from paid snapshots through owner-data; use local calendar arithmetic so reports share the daily formulas across daylight-saving changes.
+- Keep all owner data in Lovable Cloud through CloudStoreProvider (mounted in the _authenticated layout); every write is an idempotent Op applied optimistically and queued in a per-user localStorage outbox, so bills stay on screen offline and retry without duplicates.
+- Keep bill drafts (quantities) in memory in CloudStoreProvider; a bill row with its database-assigned number is created on the first item and reused while unpaid, so numbers stay sequential.
+- Never hard-delete bills or expenses: the Repo interface has no delete, grants exclude DELETE and a trigger blocks it; cancel/void instead, and keep supabase/tests/day7_rules.sql passing when the schema changes.
+- Snapshot cost and missing-price identity into the paid bill at payment so past profit never depends on current buy prices.
+- Keep shop pages as unnested routes under src/routes/_authenticated/ so each renders independently behind sign-in; hidden shop types stay as template data via visibleShopTypes.
 <!-- AGENT-MEMORY:END -->
