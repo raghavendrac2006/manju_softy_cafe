@@ -6,6 +6,7 @@ import { useBill } from "@/lib/bill-store";
 import { formatBillNumber } from "@/lib/cloud-repo";
 import { billTotal, buildUpiLink } from "@/lib/upi";
 import { rupees } from "@/components/bill-screen";
+import { useCatalog } from "@/lib/cloud-store";
 
 type Props = {
   template: ShopTemplate;
@@ -17,12 +18,15 @@ type Props = {
 };
 
 export function QrScreen({ template, shopName, upiId, onBack, onNewBill, onOpenSettings }: Props) {
-  const { quantities, setQuantities, paid, number, hasDraft, markPaid } = useBill(template.id);
-  const total = billTotal(template.items, quantities);
+  const { quantities, paid, number, hasDraft, markPaid, newBill, items: ticketItems } = useBill(template.id);
+  const { items: catalog } = useCatalog(template);
+  const items = ticketItems.length ? ticketItems : catalog.map((item) => ({ id: item.key, name: item.name, price: item.price }));
+  const total = billTotal(items, quantities);
   const big = "h-16 w-full rounded-2xl text-xl font-bold [&_svg]:size-6!";
 
   return (
     <div className="space-y-8 pb-8">
+      {!paid && <Button onClick={onBack} variant="outline" aria-label="Back to items" className="h-14 rounded-xl text-lg [&_svg]:size-6"><ArrowLeft /> Back to items</Button>}
       <header className="space-y-2 text-center">
         <p className="break-words text-xl font-semibold text-primary">{shopName}</p>
         {hasDraft && <p aria-label="Bill number" className="font-display text-3xl font-bold tabular-nums">Bill No. {formatBillNumber(number)}</p>}
@@ -55,14 +59,14 @@ export function QrScreen({ template, shopName, upiId, onBack, onNewBill, onOpenS
         {paid ? (
           <>
             <p role="status" className="flex items-center justify-center gap-2 text-3xl font-bold text-primary">Paid <Check className="size-8" /></p>
-            <Button className={big} onClick={() => { setQuantities({}); onNewBill(); }}><ReceiptText /> Start new bill</Button>
+            <Button className={big} onClick={() => { newBill(); onNewBill(); }}><ReceiptText /> Start new bill</Button>
           </>
         ) : (
           <>
         <Button disabled={total <= 0} onClick={() => markPaid(template)} className={big}><Check /> Mark as paid</Button>
         <Button variant="outline" onClick={onBack} className={big}><ArrowLeft /> Back to bill</Button>
         <Button variant="secondary" className={big}
-          onClick={() => { if (window.confirm("Start a new bill? The current bill will be cleared.")) { setQuantities({}); onNewBill(); } }}>
+          onClick={() => { if (window.confirm("Start a new bill? The current bill will stay open.")) { newBill(); onNewBill(); } }}>
           <ReceiptText /> New bill
         </Button>
           </>

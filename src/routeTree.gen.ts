@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedShopTypeRouteImport } from './routes/_authenticated/shop.$type'
 import { Route as AuthenticatedShopTypeBillRouteImport } from './routes/_authenticated/shop.$type_.bill'
 import { Route as AuthenticatedShopTypeHistoryRouteImport } from './routes/_authenticated/shop.$type_.history'
+import { Route as AuthenticatedShopTypeItemsRouteImport } from './routes/_authenticated/shop.$type_.items'
 import { Route as AuthenticatedShopTypeOwnerRouteImport } from './routes/_authenticated/shop.$type_.owner'
 import { Route as AuthenticatedShopTypeQrRouteImport } from './routes/_authenticated/shop.$type_.qr'
 
@@ -49,6 +50,12 @@ const AuthenticatedShopTypeHistoryRoute =
     path: '/shop/$type/history',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedShopTypeItemsRoute =
+  AuthenticatedShopTypeItemsRouteImport.update({
+    id: '/shop/$type_/items',
+    path: '/shop/$type/items',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedShopTypeOwnerRoute =
   AuthenticatedShopTypeOwnerRouteImport.update({
     id: '/shop/$type_/owner',
@@ -67,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/shop/$type': typeof AuthenticatedShopTypeRoute
   '/shop/$type/bill': typeof AuthenticatedShopTypeBillRoute
   '/shop/$type/history': typeof AuthenticatedShopTypeHistoryRoute
+  '/shop/$type/items': typeof AuthenticatedShopTypeItemsRoute
   '/shop/$type/owner': typeof AuthenticatedShopTypeOwnerRoute
   '/shop/$type/qr': typeof AuthenticatedShopTypeQrRoute
 }
@@ -76,6 +84,7 @@ export interface FileRoutesByTo {
   '/shop/$type': typeof AuthenticatedShopTypeRoute
   '/shop/$type/bill': typeof AuthenticatedShopTypeBillRoute
   '/shop/$type/history': typeof AuthenticatedShopTypeHistoryRoute
+  '/shop/$type/items': typeof AuthenticatedShopTypeItemsRoute
   '/shop/$type/owner': typeof AuthenticatedShopTypeOwnerRoute
   '/shop/$type/qr': typeof AuthenticatedShopTypeQrRoute
 }
@@ -87,6 +96,7 @@ export interface FileRoutesById {
   '/_authenticated/shop/$type': typeof AuthenticatedShopTypeRoute
   '/_authenticated/shop/$type_/bill': typeof AuthenticatedShopTypeBillRoute
   '/_authenticated/shop/$type_/history': typeof AuthenticatedShopTypeHistoryRoute
+  '/_authenticated/shop/$type_/items': typeof AuthenticatedShopTypeItemsRoute
   '/_authenticated/shop/$type_/owner': typeof AuthenticatedShopTypeOwnerRoute
   '/_authenticated/shop/$type_/qr': typeof AuthenticatedShopTypeQrRoute
 }
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/shop/$type'
     | '/shop/$type/bill'
     | '/shop/$type/history'
+    | '/shop/$type/items'
     | '/shop/$type/owner'
     | '/shop/$type/qr'
   fileRoutesByTo: FileRoutesByTo
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/shop/$type'
     | '/shop/$type/bill'
     | '/shop/$type/history'
+    | '/shop/$type/items'
     | '/shop/$type/owner'
     | '/shop/$type/qr'
   id:
@@ -117,6 +129,7 @@ export interface FileRouteTypes {
     | '/_authenticated/shop/$type'
     | '/_authenticated/shop/$type_/bill'
     | '/_authenticated/shop/$type_/history'
+    | '/_authenticated/shop/$type_/items'
     | '/_authenticated/shop/$type_/owner'
     | '/_authenticated/shop/$type_/qr'
   fileRoutesById: FileRoutesById
@@ -171,6 +184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedShopTypeHistoryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/shop/$type_/items': {
+      id: '/_authenticated/shop/$type_/items'
+      path: '/shop/$type/items'
+      fullPath: '/shop/$type/items'
+      preLoaderRoute: typeof AuthenticatedShopTypeItemsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/shop/$type_/owner': {
       id: '/_authenticated/shop/$type_/owner'
       path: '/shop/$type/owner'
@@ -192,6 +212,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedShopTypeRoute: typeof AuthenticatedShopTypeRoute
   AuthenticatedShopTypeBillRoute: typeof AuthenticatedShopTypeBillRoute
   AuthenticatedShopTypeHistoryRoute: typeof AuthenticatedShopTypeHistoryRoute
+  AuthenticatedShopTypeItemsRoute: typeof AuthenticatedShopTypeItemsRoute
   AuthenticatedShopTypeOwnerRoute: typeof AuthenticatedShopTypeOwnerRoute
   AuthenticatedShopTypeQrRoute: typeof AuthenticatedShopTypeQrRoute
 }
@@ -200,6 +221,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedShopTypeRoute: AuthenticatedShopTypeRoute,
   AuthenticatedShopTypeBillRoute: AuthenticatedShopTypeBillRoute,
   AuthenticatedShopTypeHistoryRoute: AuthenticatedShopTypeHistoryRoute,
+  AuthenticatedShopTypeItemsRoute: AuthenticatedShopTypeItemsRoute,
   AuthenticatedShopTypeOwnerRoute: AuthenticatedShopTypeOwnerRoute,
   AuthenticatedShopTypeQrRoute: AuthenticatedShopTypeQrRoute,
 }

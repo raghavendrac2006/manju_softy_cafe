@@ -3,10 +3,13 @@ import { shopTemplates, getShopTemplate, type ShopTemplate } from "@/data/shopTe
 import { readPaidHistory, type PaidBill } from "@/lib/paid-history";
 import { categories, readBuyPrices, readExpenses } from "@/lib/owner-data";
 import { PermanentError, type CloudExpense, type Op, type Repo, type ShopSettings, type Snapshot } from "@/lib/cloud-repo";
+import { templateCatalog } from "@/lib/item-catalog";
+import type { TicketItem } from "@/lib/cloud-repo";
+import { updateExpenseNameStats } from "@/lib/expense-name-stats";
 
 export type Quantities = Record<string, number>;
 export type SyncStatus = "loading" | "saving" | "saved" | "offline";
-type Draft = { id: string; quantities: Quantities; paid: boolean };
+type Draft = { id: string; quantities: Quantities; paid: boolean; items?: TicketItem[] };
 
 const empty: Snapshot = { shops: {}, buyPrices: {}, hasItems: {}, bills: [], openBills: [], expenses: [], expenseNames: [] };
 const outboxKey = (user: string) => `cloud-outbox-v1:${user}`;
@@ -21,10 +24,16 @@ function writeJson(key: string, value: unknown) { try { localStorage.setItem(key
 export function applyOp(data: Snapshot, op: Op): Snapshot {
   switch (op.kind) {
     case "shop": return { ...data, shops: { ...data.shops, [op.shopType]: { shopName: op.name, upiId: op.upiId } } };
-    case "items": return { ...data, hasItems: { ...data.hasItems, [op.shopType]: true }, buyPrices: { ...data.buyPrices,
-      [op.shopType]: Object.fromEntries(op.items.filter((item) => item.buyPrice !== null).map((item) => [item.key, item.buyPrice as number])) } };
+    case "items": {
+      const merged = new Map((data.catalog?.[op.shopType] ?? []).map((item) => [item.key, item]));
+      for (const item of op.items) merged.set(item.key, { ...merged.get(item.key), ...item });
+      const items = [...merged.values()];
+      return { ...data, catalog: { ...data.catalog, [op.shopType]: items }, hasItems: { ...data.hasItems, [op.shopType]: true }, buyPrices: { ...data.buyPrices,
+        [op.shopType]: Object.fromEntries(items.filter((item) => item.buyPrice !== null).map((item) => [item.key, item.buyPrice as number])) } };
+    }
     case "openBill": return data.openBills.some((bill) => bill.id === op.id) || data.bills.some((bill) => bill.id === op.id) ? data
       : { ...data, openBills: [{ id: op.id, shopType: op.shopType, number: null }, ...data.openBills] };
+    case "draftBill": return { ...data, openBills: data.openBills.map((bill) => bill.id === op.id ? { ...bill, quantities: op.quantities, items: op.items } : bill) };
     case "payBill": {
       if (data.bills.some((bill) => bill.id === op.id)) return data;
       const number = data.openBills.find((bill) => bill.id === op.id)?.number ?? null;
@@ -32,9 +41,15 @@ export function applyOp(data: Snapshot, op: Op): Snapshot {
         bills: [{ id: op.id, shopType: op.shopType, number, paidAt: op.paidAt, status: "paid", items: op.items, total: op.total }, ...data.bills] };
     }
     case "legacyBill": return data.bills.some((bill) => bill.id === op.bill.id) ? data : { ...data, bills: [{ ...op.bill, number: null }, ...data.bills] };
-    case "cancelBill": return { ...data, bills: data.bills.map((bill) => bill.id === op.id ? { ...bill, status: "cancelled" } : bill) };
-    case "addExpense": return data.expenses.some((expense) => expense.id === op.expense.id) ? data : { ...data, expenses: [...data.expenses, op.expense] };
-    case "voidExpense": return { ...data, expenses: data.expenses.map((expense) => expense.id === op.id ? { ...expense, status: "void" } : expense) };
+    case "cancelBill": {
+      const open = data.openBills.find((bill) => bill.id === op.id);
+      return { ...data, openBills: data.openBills.filter((bill) => bill.id !== op.id), bills: open ? [{ id: open.id, shopType: open.shopType, number: open.number, status: "cancelled", paidAt: new Date().toISOString(), items: (open.items ?? []).map((item) => ({ name: item.name, price: item.price, quantity: open.quantities?.[item.id] ?? 0 })), total: (open.items ?? []).reduce((sum, item) => sum + item.price * (open.quantities?.[item.id] ?? 0), 0) }, ...data.bills] : data.bills.map((bill) => bill.id === op.id ? { ...bill, status: "cancelled" } : bill) };
+    }
+    case "addExpense": return data.expenses.some((expense) => expense.id === op.expense.id) ? data : { ...data, expenses: [...data.expenses, op.expense], expenseNames: [...new Set([...data.expenseNames, ...(op.expense.name ? [op.expense.name] : [])])], nameStats: updateExpenseNameStats(data.nameStats ?? [], op.expense, 1) };
+    case "voidExpense": {
+      const expense = data.expenses.find((row) => row.id === op.id);
+      return { ...data, expenses: data.expenses.map((row) => row.id === op.id ? { ...row, status: "void" } : row), nameStats: expense && expense.status !== "void" ? updateExpenseNameStats(data.nameStats ?? [], expense, -1) : data.nameStats ?? [] };
+    }
     case "names": return { ...data, expenseNames: [...new Set([...data.expenseNames, ...op.names])] };
   }
 }
@@ -60,13 +75,14 @@ export function legacyOps(data: Snapshot): Op[] {
   return ops;
 }
 const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-const itemsOp = (shop: ShopTemplate, prices: Record<string, number>): Op => ({ kind: "items", shopType: shop.id,
-  items: shop.items.map((item) => ({ key: item.id, name: item.name, price: item.price, buyPrice: prices[item.id] ?? null })) });
+const itemsOp = (shop: ShopTemplate, prices: Record<string, number>): Op => ({ kind: "items", shopType: shop.id, items: templateCatalog(shop, prices) });
 
 type Store = {
   data: Snapshot | null; status: SyncStatus; drafts: Record<string, Draft>; loadError: boolean;
   enqueue: (op: Op) => void; setBill: (shopType: string, q: Quantities) => void; markPaid: (template: ShopTemplate) => void;
   findBill: (shopType: string, number: number) => Promise<PaidBill | null | "offline">; retry: () => void;
+  newBill: (shopType: string) => void; selectBill: (shopType: string, id: string) => void;
+  cancelOpen: (shopType: string, id: string) => void;
 };
 const Ctx = createContext<Store | null>(null);
 
@@ -143,11 +159,29 @@ export function CloudStoreProvider({ userId, repo, initial, children }: { userId
     return () => { window.removeEventListener("online", online); window.clearTimeout(retryTimer.current); };
   }, [start, drain]);
 
+  const selectBill = (shopType: string, id: string) => {
+    const bill = dataRef.current?.openBills.find((row) => row.id === id && row.shopType === shopType);
+    if (!bill) return;
+    draftsRef.current = { ...draftsRef.current, [shopType]: { id, quantities: bill.quantities ?? {}, items: bill.items ?? [], paid: false } };
+    setDrafts(draftsRef.current);
+  };
+  const newBill = (shopType: string) => {
+    const id = crypto.randomUUID();
+    enqueue({ kind: "openBill", id, shopType });
+    draftsRef.current = { ...draftsRef.current, [shopType]: { id, quantities: {}, items: [], paid: false } };
+    setDrafts(draftsRef.current);
+  };
+  const cancelOpen = (shopType: string, id: string) => {
+    enqueue({ kind: "cancelBill", id });
+    const next = { ...draftsRef.current };
+    delete next[shopType];
+    draftsRef.current = next; setDrafts(next);
+  };
   const setBill = (shopType: string, q: Quantities) => {
     const previous = draftsRef.current[shopType];
     if (previous?.paid && Object.keys(q).length > 0) return; // paid snapshots cannot change; clearing starts fresh
     const next = { ...draftsRef.current };
-    if (Object.keys(q).length === 0) delete next[shopType];
+    if (Object.keys(q).length === 0 && (!previous || previous.paid)) delete next[shopType];
     else {
       let id = previous && !previous.paid ? previous.id : undefined;
       if (!id) {
@@ -156,15 +190,26 @@ export function CloudStoreProvider({ userId, repo, initial, children }: { userId
         id = reusable?.id ?? crypto.randomUUID();
         if (!reusable) enqueue({ kind: "openBill", id, shopType });
       }
-      next[shopType] = { id, quantities: q, paid: false };
+      const template = getShopTemplate(shopType);
+      const catalog = dataRef.current?.catalog?.[shopType] ?? (template ? templateCatalog(template) : []);
+      const oldItems = previous?.items ?? dataRef.current?.openBills.find((bill) => bill.id === id)?.items ?? [];
+      const items = Object.keys(q).flatMap((key) => {
+        const old = oldItems.find((item) => item.id === key);
+        const item = catalog.find((row) => row.key === key);
+        return old ? [old] : item ? [{ id: item.key, name: item.name, price: item.price, emoji: item.emoji ?? "🍦" }] : [];
+      });
+      next[shopType] = { id, quantities: q, paid: false, items };
+      enqueue({ kind: "draftBill", id, quantities: q, items, total: items.reduce((sum, item) => sum + item.price * (q[item.id] ?? 0), 0) });
     }
     draftsRef.current = next; setDrafts(next);
   };
   const markPaid = (template: ShopTemplate) => {
-    const draft = draftsRef.current[template.id];
+    const selected = draftsRef.current[template.id];
+    const open = dataRef.current?.openBills.find((bill) => bill.shopType === template.id);
+    const draft = selected ?? (open ? { id: open.id, quantities: open.quantities ?? {}, items: open.items ?? [], paid: false } : undefined);
     if (!draft || draft.paid || !dataRef.current) return;
     const buyPrices = dataRef.current.buyPrices[template.id] ?? {};
-    const items = template.items.filter((item) => (draft.quantities[item.id] ?? 0) > 0)
+    const items = (draft.items ?? template.items).filter((item) => (draft.quantities[item.id] ?? 0) > 0)
       .map((item) => ({ name: item.name, quantity: draft.quantities[item.id] ?? 0, price: item.price,
         costPerUnit: buyPrices[item.id] ?? 0, hasBuyPrice: buyPrices[item.id] !== undefined }));
     const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -178,7 +223,7 @@ export function CloudStoreProvider({ userId, repo, initial, children }: { userId
     if (local) return local;
     try { return await repo.findBill(shopType, number); } catch { return "offline" as const; }
   };
-  return <Ctx.Provider value={{ data, status, drafts, loadError, enqueue, setBill, markPaid, findBill, retry: () => void start() }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ data, status, drafts, loadError, enqueue, setBill, markPaid, findBill, newBill, selectBill, cancelOpen, retry: () => void start() }}>{children}</Ctx.Provider>;
 }
 
 export function useCloud() {
@@ -200,17 +245,27 @@ export function useShopStore() {
     },
     saveBuyPrices: (shopType: string, prices: Record<string, number>) => {
       const template = getShopTemplate(shopType);
-      if (template) enqueue(itemsOp(template, prices));
+      if (template) enqueue({ kind: "items", shopType, items: (data?.catalog?.[shopType] ?? templateCatalog(template)).map((item) => ({ ...item, buyPrice: prices[item.key] ?? null })) });
     },
   };
 }
 
 export function useBill(shopType: string) {
-  const { drafts, data, setBill, markPaid } = useCloud();
-  const draft = drafts[shopType];
+  const { drafts, data, setBill, markPaid, newBill, selectBill, cancelOpen } = useCloud();
+  const openBills = (data?.openBills ?? []).filter((bill) => bill.shopType === shopType);
+  const selected = drafts[shopType];
+  const open = openBills[0];
+  const draft = selected ?? (open ? { id: open.id, quantities: open.quantities ?? {}, items: open.items ?? [], paid: false } : undefined);
   const number = draft ? (data?.openBills.find((bill) => bill.id === draft.id)?.number ?? data?.bills.find((bill) => bill.id === draft.id)?.number ?? null) : null;
-  return { quantities: draft?.quantities ?? {}, paid: draft?.paid ?? false, number, hasDraft: Boolean(draft),
-    setQuantities: (q: Quantities) => setBill(shopType, q), markPaid };
+  return { quantities: draft?.quantities ?? {}, paid: draft?.paid ?? false, number, hasDraft: Boolean(draft), items: draft?.items ?? [], activeId: draft?.id, openBills,
+    setQuantities: (q: Quantities) => { if (!selected && open) selectBill(shopType, open.id); setBill(shopType, q); }, markPaid,
+    newBill: () => newBill(shopType), selectBill: (id: string) => selectBill(shopType, id), cancelOpen: () => { if (draft && !draft.paid) cancelOpen(shopType, draft.id); } };
+}
+
+export function useCatalog(template: ShopTemplate) {
+  const { data, enqueue } = useCloud();
+  const items = data?.catalog?.[template.id] ?? templateCatalog(template, data?.buyPrices[template.id]);
+  return { items, saveItems: (next: typeof items) => enqueue({ kind: "items", shopType: template.id, items: next }) };
 }
 
 export function usePaidHistory(shopType: string) {
@@ -223,6 +278,7 @@ export function useExpenses(shopType: string) {
   const { data, enqueue } = useCloud();
   return { expenses: (data?.expenses ?? []).filter((expense) => expense.shopType === shopType),
     names: data?.expenseNames.length ? data.expenseNames : [...categories],
+    nameStats: data?.nameStats ?? [],
     addExpense: (expense: Omit<CloudExpense, "shopType" | "status">) => enqueue({ kind: "addExpense", expense: { ...expense, shopType, status: "active" } }),
     voidExpense: (id: string) => enqueue({ kind: "voidExpense", id }) };
 }

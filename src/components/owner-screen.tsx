@@ -3,7 +3,9 @@ import { Ban, Check, Copy, Pencil, Plus, ReceiptText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { rupees } from "@/components/bill-screen";
 import type { PaidBill } from "@/lib/paid-history";
-import { dailySummaryText, localDate, ownerSummary, topItemsToday, validDate, weeklySummary, type Expense } from "@/lib/owner-data";
+import { categories, dailySummaryText, localDate, ownerSummary, topItemsToday, validDate, weeklySummary, type Expense } from "@/lib/owner-data";
+import { matchingExpenseNames } from "@/lib/item-catalog";
+import type { ExpenseName } from "@/lib/cloud-repo";
 
 const big = "h-16 w-full rounded-2xl text-xl font-bold [&_svg]:size-6!";
 const field = "h-16 w-full min-w-0 rounded-2xl border-2 border-input bg-card px-4 text-xl outline-none focus:border-primary";
@@ -11,10 +13,11 @@ const field = "h-16 w-full min-w-0 rounded-2xl border-2 border-input bg-card px-
 type OwnerProps = {
   shopType: string; shopName: string; bills: PaidBill[]; onEdit: () => void;
   expenses: Expense[]; expenseNames: string[];
+  nameStats?: ExpenseName[];
   onAddExpense: (expense: Omit<Expense, "status">) => void; onVoidExpense: (id: string) => void;
 };
 
-export function OwnerScreen({ shopType, shopName, bills, onEdit, expenses, expenseNames, onAddExpense, onVoidExpense }: OwnerProps) {
+export function OwnerScreen({ shopType, shopName, bills, onEdit, expenses, expenseNames, nameStats = [], onAddExpense, onVoidExpense }: OwnerProps) {
   const [now, setNow] = useState<Date | null>(null);
   const [adding, setAdding] = useState(false);
   const [period, setPeriod] = useState<"today" | "week">("today");
@@ -107,14 +110,14 @@ export function OwnerScreen({ shopType, shopName, bills, onEdit, expenses, expen
     </section>
     <section className="space-y-5">
       <h2 className="text-2xl font-bold">Expenses</h2>
-      {adding ? <ExpenseForm today={localDate(now)} names={expenseNames} onCancel={() => setAdding(false)} onSave={(expense) => {
+      {adding ? <ExpenseForm today={localDate(now)} names={expenseNames} stats={nameStats} onCancel={() => setAdding(false)} onSave={(expense) => {
         onAddExpense(expense); setAdding(false);
       }} /> : <Button className={big} onClick={() => setAdding(true)}><Plus /> Add expense</Button>}
       {today.todaysExpenses.length === 0 ? <div className="space-y-3 py-6 text-center"><ReceiptText className="mx-auto size-12 text-muted-foreground" /><p className="text-xl font-semibold">No expenses added today.</p></div>
         : <ul className="space-y-4">{today.todaysExpenses.map((expense) => {
           const isVoid = expense.status === "void";
           return <li key={expense.id} className={`flex items-center gap-3 rounded-2xl bg-card p-4 shadow-soft ${isVoid ? "opacity-70" : ""}`}>
-          <div className="min-w-0 flex-1"><p className="text-xl font-semibold">{expense.category}</p>{expense.note && <p className="break-words text-lg text-muted-foreground">{expense.note}</p>}
+          <div className="min-w-0 flex-1"><p className="break-words text-xl font-semibold">{expense.name || expense.category}</p>{expense.name && <p className="text-lg text-muted-foreground">{expense.category}</p>}{expense.note && <p className="break-words text-lg text-muted-foreground">{expense.note}</p>}
             <p className={`break-all text-xl font-bold tabular-nums ${isVoid ? "line-through" : ""}`}>{rupees(expense.amount)}</p>
             {isVoid && <p className="text-lg font-semibold text-muted-foreground">Void</p>}</div>
           {!isVoid && <Button variant="outline" aria-label={`Void ${expense.category} expense`} title="Void expense" className="h-14 shrink-0 px-4 text-lg text-destructive [&_svg]:size-6!" onClick={() => {
@@ -127,20 +130,27 @@ export function OwnerScreen({ shopType, shopName, bills, onEdit, expenses, expen
   </div>;
 }
 
-function ExpenseForm({ today, names, onSave, onCancel }: { today: string; names: string[]; onSave: (expense: Expense) => void; onCancel: () => void }) {
+function ExpenseForm({ today, names, stats, onSave, onCancel }: { today: string; names: string[]; stats: ExpenseName[]; onSave: (expense: Expense) => void; onCancel: () => void }) {
+  const [name, setName] = useState("");
+  const [chosen, setChosen] = useState(false);
   const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState(names[0] ?? "Other");
+  const [category, setCategory] = useState<string>("Milk");
   const [note, setNote] = useState("");
   const [date, setDate] = useState(today);
   const valid = Number.isFinite(Number(amount)) && Number(amount) > 0 && validDate(date);
+  const candidates = [...stats, ...names.filter((value) => !stats.some((entry) => entry.name === value)).map((value) => ({ name: value, lastAmount: 0, category: categories.includes(value as "Milk") ? value : "Other", count: 0, total: 0 }))];
+  const suggestions = chosen ? [] : matchingExpenseNames(candidates, name);
   return <form className="space-y-5 border-y py-5" onSubmit={(event) => {
     event.preventDefault(); if (!valid) return;
-    onSave({ id: crypto.randomUUID(), amount: Number(amount), category, note: note.trim(), date });
+    const canonical = candidates.find((entry) => entry.name.toLocaleLowerCase() === name.trim().toLocaleLowerCase())?.name;
+    onSave({ id: crypto.randomUUID(), amount: Number(amount), category, note: note.trim(), date, name: canonical ?? (name.trim() || category) });
   }}>
-    <label className="block space-y-2"><span className="text-lg font-semibold">Amount (₹)</span><input autoFocus type="number" inputMode="decimal" min="0.01" step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} className={field} /></label>
+    <label className="block space-y-2"><span className="text-lg font-semibold">Expense name</span><input autoFocus maxLength={60} value={name} autoComplete="off" onChange={(event) => { setName(event.target.value); setChosen(false); }} aria-controls="expense-suggestions" className={field} /></label>
+    {suggestions.length > 0 && <ul id="expense-suggestions" aria-label="Expense name suggestions" className="divide-y border-y">{suggestions.map((entry) => <li key={entry.name}><Button variant="ghost" type="button" className="h-auto min-h-20 w-full min-w-0 flex-col items-start whitespace-normal rounded-none py-3 text-left text-lg" onClick={() => { setName(entry.name); setCategory(entry.category); if (entry.lastAmount > 0) setAmount(String(entry.lastAmount)); setChosen(true); }}><span className="break-words font-bold">{entry.name}</span><span className="text-muted-foreground">Last {rupees(entry.lastAmount)} · {entry.category}</span><span className="text-muted-foreground">{entry.count} times · Total {rupees(entry.total)}</span></Button></li>)}</ul>}
+    <label className="block space-y-2"><span className="text-lg font-semibold">Amount (₹)</span><input type="number" inputMode="decimal" min="0.01" step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} className={field} /></label>
     <label className="block space-y-2"><span className="text-lg font-semibold">Category</span><select aria-label="Category" className={field} value={category} onChange={(event) => {
-      const chosen = names.find((value) => value === event.target.value); if (chosen) setCategory(chosen);
-    }}>{names.map((value) => <option key={value}>{value}</option>)}</select></label>
+      setCategory(event.target.value);
+    }}>{categories.map((value) => <option key={value}>{value}</option>)}</select></label>
     <label className="block space-y-2"><span className="text-lg font-semibold">Note (optional)</span><input value={note} onChange={(event) => setNote(event.target.value)} className={field} /></label>
     <label className="block space-y-2"><span className="text-lg font-semibold">Date</span><input type="date" required value={date} onChange={(event) => setDate(event.target.value)} className={field} /></label>
     <Button type="submit" disabled={!valid} className={big}><Check /> Save</Button>

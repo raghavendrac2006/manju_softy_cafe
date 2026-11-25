@@ -2,7 +2,7 @@ import { todaySummary, type PaidBill } from "@/lib/paid-history";
 
 export type BuyPrices = Record<string, number>;
 export const categories = ["Milk", "Sugar", "Electricity", "Rent", "Salary", "Other"] as const;
-export type Expense = { id: string; amount: number; category: string; note: string; date: string; status?: "active" | "void" };
+export type Expense = { id: string; amount: number; category: string; note: string; date: string; name?: string; status?: "active" | "void" };
 export const buyPricesKey = (shop: string) => `buy-prices-v1:${shop}`;
 export const expensesKey = (shop: string) => `expenses-v1:${shop}`;
 const fallback = new Map<string, unknown>();

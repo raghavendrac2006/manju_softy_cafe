@@ -3,7 +3,9 @@ import type { Expense } from "@/lib/owner-data";
 
 export type ShopSettings = { shopName: string; upiId: string };
 export type CloudExpense = Expense & { shopType: string; status: "active" | "void" };
-export type OpenBill = { id: string; shopType: string; number: number | null };
+export type OpenBill = { id: string; shopType: string; number: number | null; quantities?: Record<string, number>; items?: TicketItem[] };
+export type TicketItem = { id: string; name: string; price: number; emoji?: string };
+export type ExpenseName = { name: string; lastAmount: number; category: string; count: number; total: number };
 export type Snapshot = {
   shops: Record<string, ShopSettings>;
   buyPrices: Record<string, Record<string, number>>;
@@ -12,13 +14,16 @@ export type Snapshot = {
   openBills: OpenBill[];
   expenses: CloudExpense[];
   expenseNames: string[];
+  catalog?: Record<string, ItemRow[]>;
+  nameStats?: ExpenseName[];
 };
-export type ItemRow = { key: string; name: string; price: number; buyPrice: number | null };
+export type ItemRow = { key: string; name: string; price: number; buyPrice: number | null; emoji?: string; archived?: boolean; inGrid?: boolean; order?: number };
 /** Every operation is idempotent so the outbox can retry it safely after a dropped connection. */
 export type Op =
   | { kind: "shop"; shopType: string; name: string; upiId: string }
   | { kind: "items"; shopType: string; items: ItemRow[] }
   | { kind: "openBill"; id: string; shopType: string }
+  | { kind: "draftBill"; id: string; quantities: Record<string, number>; items: TicketItem[]; total: number }
   | { kind: "payBill"; id: string; shopType: string; paidAt: string; items: PaidLine[]; total: number }
   | { kind: "legacyBill"; bill: PaidBill }
   | { kind: "cancelBill"; id: string }

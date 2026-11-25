@@ -29,7 +29,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const goHome = () => navigate({ to: "/shop/$type", params: { type: defaultShopType }, replace: true });
-  useEffect(() => { void supabase.auth.getUser().then(({ data }) => { if (data.user) void goHome(); }); }, []);
+  useEffect(() => { void supabase.auth.getSession().then(({ data }) => { if (data.session) void goHome(); }); }, []);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();

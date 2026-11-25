@@ -24,7 +24,7 @@ function renderForm() {
 
 describe("Shop page polish", () => {
   it("shows a friendly empty state with an edit button when the item list is empty", () => {
-    render(<ItemsSection template={{ ...template, items: [] }} onEdit={() => {}} />);
+    render(<ShopStoreProvider><ItemsSection template={{ ...template, items: [] }} onEdit={() => {}} /></ShopStoreProvider>);
 
     expect(screen.getByText("No items yet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /edit shop details/i })).toBeInTheDocument();
@@ -32,9 +32,9 @@ describe("Shop page polish", () => {
   });
 
   it("shows the item list instead of the empty state when items exist", () => {
-    render(<ItemsSection template={template} onEdit={() => {}} />);
+    render(<ShopStoreProvider><ItemsSection template={template} onEdit={() => {}} /></ShopStoreProvider>);
 
-    expect(screen.getByText("Haircut")).toBeInTheDocument();
+    expect(screen.getByText(/Haircut/)).toBeInTheDocument();
     expect(screen.getByText("₹150")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /edit shop details/i })).not.toBeInTheDocument();
   });

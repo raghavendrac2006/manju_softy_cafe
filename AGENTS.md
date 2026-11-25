@@ -35,8 +35,12 @@ use the editor.
 - Use an unnested owner route and optional shop edit search state so owner navigation opens the actual edit form without changing the billing routes.
 - Derive weekly rows, top-item rankings, and clipboard summaries from paid snapshots through owner-data; use local calendar arithmetic so reports share the daily formulas across daylight-saving changes.
 - Keep all owner data in Lovable Cloud through CloudStoreProvider (mounted in the _authenticated layout); every write is an idempotent Op applied optimistically and queued in a per-user localStorage outbox, so bills stay on screen offline and retry without duplicates.
-- Keep bill drafts (quantities) in memory in CloudStoreProvider; a bill row with its database-assigned number is created on the first item and reused while unpaid, so numbers stay sequential.
+- Keep open ticket quantities and item identities in cloud bill rows with optimistic outbox updates; store the selected ticket in CloudStoreProvider, so switching and reloading preserve bill numbers and contents.
 - Never hard-delete bills or expenses: the Repo interface has no delete, grants exclude DELETE and a trigger blocks it; cancel/void instead, and keep supabase/tests/day7_rules.sql passing when the schema changes.
 - Snapshot cost and missing-price identity into the paid bill at payment so past profit never depends on current buy prices.
 - Keep shop pages as unnested routes under src/routes/_authenticated/ so each renders independently behind sign-in; hidden shop types stay as template data via visibleShopTypes.
+- Read live items from the owner catalog; archive and grid visibility are separate, while open tickets and paid bills retain item snapshots so catalog changes never erase bill lines.
+- Use dnd-kit pointer and keyboard sensors for grid sorting with move buttons as a touch-accessible alternative.
+- Hydrate the persistent auth session in the client-only gate rather than interpreting a getUser network failure as logout; database policies remain the authority for every private request.
+- Maintain expense-name statistics on insert/void and read owner-scoped lifetime aggregates through expense_name_suggestions, including unnamed legacy expenses by category, so suggestions do not depend on the recent report window.
 <!-- AGENT-MEMORY:END -->

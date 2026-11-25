@@ -19,6 +19,7 @@ export type Database = {
           bill_number: number
           cancelled_at: string | null
           created_at: string
+          draft_quantities: Json
           id: string
           items: Json
           paid_at: string | null
@@ -31,6 +32,7 @@ export type Database = {
           bill_number?: number
           cancelled_at?: string | null
           created_at?: string
+          draft_quantities?: Json
           id: string
           items?: Json
           paid_at?: string | null
@@ -43,6 +45,7 @@ export type Database = {
           bill_number?: number
           cancelled_at?: string | null
           created_at?: string
+          draft_quantities?: Json
           id?: string
           items?: Json
           paid_at?: string | null
@@ -55,18 +58,30 @@ export type Database = {
       }
       expense_names: {
         Row: {
+          category: string
           created_at: string
+          last_amount: number
           name: string
+          total_spent: number
+          usage_count: number
           user_id: string
         }
         Insert: {
+          category?: string
           created_at?: string
+          last_amount?: number
           name: string
+          total_spent?: number
+          usage_count?: number
           user_id?: string
         }
         Update: {
+          category?: string
           created_at?: string
+          last_amount?: number
           name?: string
+          total_spent?: number
+          usage_count?: number
           user_id?: string
         }
         Relationships: []
@@ -78,6 +93,7 @@ export type Database = {
           created_at: string
           expense_date: string
           id: string
+          name: string
           note: string
           shop_type: string
           status: string
@@ -90,6 +106,7 @@ export type Database = {
           created_at?: string
           expense_date: string
           id: string
+          name?: string
           note?: string
           shop_type: string
           status?: string
@@ -102,6 +119,7 @@ export type Database = {
           created_at?: string
           expense_date?: string
           id?: string
+          name?: string
           note?: string
           shop_type?: string
           status?: string
@@ -112,7 +130,11 @@ export type Database = {
       }
       items: {
         Row: {
+          archived: boolean
           buy_price: number | null
+          emoji: string
+          grid_order: number
+          in_grid: boolean
           item_key: string
           name: string
           price: number
@@ -120,7 +142,11 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          archived?: boolean
           buy_price?: number | null
+          emoji?: string
+          grid_order?: number
+          in_grid?: boolean
           item_key: string
           name: string
           price: number
@@ -128,7 +154,11 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          archived?: boolean
           buy_price?: number | null
+          emoji?: string
+          grid_order?: number
+          in_grid?: boolean
           item_key?: string
           name?: string
           price?: number
@@ -166,7 +196,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      expense_name_suggestions: {
+        Args: never
+        Returns: {
+          category: string
+          last_amount: number
+          name: string
+          total_spent: number
+          usage_count: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

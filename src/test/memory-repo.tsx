@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { CloudStoreProvider, useExpenses } from "@/lib/cloud-store";
 import { PermanentError, type CloudExpense, type Op, type Repo, type Snapshot } from "@/lib/cloud-repo";
 import type { PaidBill } from "@/lib/paid-history";
+import type { ItemRow } from "@/lib/cloud-repo";
+import { updateExpenseNameStats } from "@/lib/expense-name-stats";
 import { OwnerScreen } from "@/components/owner-screen";
 
 type BillRow = Omit<PaidBill, "status"> & { status: "open" | "paid" | "cancelled"; userId: string };
@@ -9,6 +11,8 @@ type Db = {
   bills: BillRow[]; expenses: (CloudExpense & { userId: string })[];
   shops: Record<string, Record<string, { shopName: string; upiId: string }>>;
   prices: Record<string, Record<string, Record<string, number>>>; names: Record<string, string[]>;
+  catalog?: Record<string, Record<string, ItemRow[]>>;
+  tickets?: Record<string, { quantities: Record<string, number>; items: import("@/lib/cloud-repo").TicketItem[] }>;
 };
 export type MemoryRepo = Repo & { setOnline: (value: boolean) => void; db: Db; asUser: (id: string) => MemoryRepo };
 
@@ -31,18 +35,28 @@ export function createMemoryRepo(userId = "owner-a", db: Db = { bills: [], expen
       const mine = db.bills.filter((bill) => bill.userId === userId);
       return {
         shops: db.shops[userId] ?? {}, buyPrices: db.prices[userId] ?? {},
+        catalog: db.catalog?.[userId] ?? {},
         hasItems: Object.fromEntries(Object.keys(db.prices[userId] ?? {}).map((key) => [key, true])),
         bills: mine.filter((bill) => bill.status !== "open").map(toBill),
-        openBills: mine.filter((bill) => bill.status === "open").map((bill) => ({ id: bill.id, shopType: bill.shopType, number: bill.number ?? null })),
+        openBills: mine.filter((bill) => bill.status === "open").map((bill) => ({ id: bill.id, shopType: bill.shopType, number: bill.number ?? null, ...db.tickets?.[bill.id] })),
         expenses: db.expenses.filter((expense) => expense.userId === userId).map(({ userId: _owner, ...expense }) => expense),
         expenseNames: db.names[userId] ?? [],
+        nameStats: db.expenses.filter((expense) => expense.userId === userId && expense.status !== "void").reduce((stats, expense) => updateExpenseNameStats(stats, expense, 1), [] as import("@/lib/cloud-repo").ExpenseName[]),
       };
     },
     async apply(op: Op) {
       if (!online) throw new Error("offline");
       switch (op.kind) {
         case "shop": (db.shops[userId] ??= {})[op.shopType] = { shopName: op.name, upiId: op.upiId }; return;
-        case "items": (db.prices[userId] ??= {})[op.shopType] = Object.fromEntries(op.items.filter((i) => i.buyPrice !== null).map((i) => [i.key, i.buyPrice as number])); return;
+        case "items": {
+          const catalog = ((db.catalog ??= {})[userId] ??= {});
+          const merged = new Map((catalog[op.shopType] ?? []).map((item) => [item.key, item]));
+          for (const item of op.items) merged.set(item.key, { ...merged.get(item.key), ...item });
+          const rows = [...merged.values()];
+          catalog[op.shopType] = rows;
+          (db.prices[userId] ??= {})[op.shopType] = Object.fromEntries(rows.filter((i) => i.buyPrice !== null).map((i) => [i.key, i.buyPrice as number])); return;
+        }
+        case "draftBill": { const row = own(op.id); if (row?.status === "open") { (db.tickets ??= {})[op.id] = { quantities: op.quantities, items: op.items }; row.total = op.total; } return; }
         case "openBill": insertBill({ id: op.id, shopType: op.shopType, status: "open", paidAt: new Date().toISOString(), items: [], total: 0 }); return;
         case "legacyBill": insertBill({ ...op.bill, status: "paid" }); return;
         case "payBill": {
@@ -53,7 +67,7 @@ export function createMemoryRepo(userId = "owner-a", db: Db = { bills: [], expen
           Object.assign(row, { status: "paid", paidAt: op.paidAt, items: op.items, total: op.total }); return;
         }
         case "cancelBill": { const row = own(op.id); if (row) row.status = "cancelled"; return; }
-        case "addExpense": if (!db.expenses.some((e) => e.id === op.expense.id)) db.expenses.push({ ...op.expense, userId }); return;
+        case "addExpense": if (!db.expenses.some((e) => e.id === op.expense.id)) { db.expenses.push({ ...op.expense, userId }); if (op.expense.name) db.names[userId] = [...new Set([...(db.names[userId] ?? []), op.expense.name])]; } return;
         case "voidExpense": { const row = db.expenses.find((e) => e.id === op.id && e.userId === userId); if (row) row.status = "void"; return; }
         case "names": db.names[userId] = [...new Set([...(db.names[userId] ?? []), ...op.names])]; return;
       }

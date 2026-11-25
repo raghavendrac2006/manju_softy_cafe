@@ -15,6 +15,20 @@
       "when": 1795525743907,
       "tag": "0001_revoke_deletes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795573712530,
+      "tag": "0002_items_open_tickets_expense_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795574303730,
+      "tag": "0003_legacy_expense_name_statistics",
+      "breakpoints": true
     }
   ]
 }

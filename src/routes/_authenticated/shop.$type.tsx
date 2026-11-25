@@ -1,10 +1,11 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
-import { Pencil, Check, ReceiptText, History, Wallet } from "lucide-react";
+import { Pencil, Check, ReceiptText, History, Wallet, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getVisibleShopTemplate, type ShopTemplate } from "@/data/shopTemplates";
 import { useShopStore } from "@/lib/shop-store";
 import { useBill } from "@/lib/bill-store";
+import { useCatalog } from "@/lib/cloud-store";
 
 export const Route = createFileRoute("/_authenticated/shop/$type")({
   validateSearch: (search: Record<string, unknown>): { edit?: boolean } => search["edit"] === true || search["edit"] === "true" ? { edit: true } : {},
@@ -49,6 +50,9 @@ function ShopPage() {
         <Link to="/shop/$type/bill" params={{ type }} onClick={() => { if (paid) setQuantities({}); }}><ReceiptText /> New Bill</Link>
       </Button>
       <Button asChild variant="outline" className={`${BIG_BUTTON} [&_svg]:size-6`}>
+        <Link to="/shop/$type/items" params={{ type }}><Package /> Manage items</Link>
+      </Button>
+      <Button asChild variant="outline" className={`${BIG_BUTTON} [&_svg]:size-6`}>
         <Link to="/shop/$type/history" params={{ type }}><History /> History</Link>
       </Button>
       <Button asChild variant="outline" className={`${BIG_BUTTON} [&_svg]:size-6`}>
@@ -73,14 +77,16 @@ function ShopPage() {
 }
 
 export function ItemsSection({ template, onEdit }: { template: ShopTemplate; onEdit: () => void }) {
-  if (template.items.length === 0) return <EmptyItems template={template} onEdit={onEdit} />;
+  const { items: catalog } = useCatalog(template);
+  const items = catalog.filter((item) => !item.archived);
+  if (items.length === 0) return <EmptyItems template={template} onEdit={onEdit} />;
   return (
     <section className="space-y-4">
       <h2 className="text-xl font-bold">Your items</h2>
       <ul className="space-y-3">
-        {template.items.map((item) => (
-          <li key={item.id} className="flex min-h-16 items-center justify-between rounded-2xl bg-card px-5 py-4 shadow-soft">
-            <span className="text-xl font-medium">{item.name}</span>
+        {items.map((item) => (
+          <li key={item.key} className="flex min-h-16 items-center justify-between gap-3 rounded-2xl bg-card px-5 py-4 shadow-soft">
+            <span className="min-w-0 break-words text-xl font-medium">{item.emoji} {item.name}</span>
             <span className="text-xl font-bold text-primary">₹{item.price}</span>
           </li>
         ))}
@@ -108,6 +114,8 @@ function EmptyItems({ template, onEdit }: { template: ShopTemplate; onEdit: () =
 }
 
 export function SetupForm({ template, onDone }: { template: ShopTemplate; onDone: () => void }) {
+  const { items: catalog } = useCatalog(template);
+  const editableItems = catalog.filter((item) => !item.archived).map((item) => ({ id: item.key, name: item.name, price: item.price }));
   const { settings, saveSettings, buyPrices: storedBuyPrices, saveBuyPrices } = useShopStore();
   const existing = settings[template.id];
   const [shopName, setShopName] = useState(existing?.shopName ?? "");
@@ -157,7 +165,7 @@ export function SetupForm({ template, onDone }: { template: ShopTemplate; onDone
       />
       {existing && <section className="space-y-5">
         <h2 className="text-2xl font-bold">Item prices</h2>
-        {template.items.map((item) => <div key={item.id} className="space-y-3 border-b pb-5">
+        {editableItems.map((item) => <div key={item.id} className="space-y-3 border-b pb-5">
           <h3 className="text-xl font-semibold">{item.name}</h3>
           <div className="grid grid-cols-2 items-end gap-4">
             <div className="space-y-2"><p className="text-lg font-semibold">Selling price (₹)</p><p className="flex h-14 items-center text-xl font-bold text-primary">₹{item.price}</p></div>

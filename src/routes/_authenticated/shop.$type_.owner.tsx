@@ -38,7 +38,7 @@ function OwnerPage() {
       <Link to="/shop/$type" params={{ type }}><ArrowLeft className="size-6!" /> Back to shop</Link>
     </Button>
     <OwnerScreen shopType={type} shopName={settings[type]?.shopName ?? template.name} bills={history.bills}
-      expenses={expenses.expenses} expenseNames={expenses.names} onAddExpense={expenses.addExpense} onVoidExpense={expenses.voidExpense}
+      expenses={expenses.expenses} expenseNames={expenses.names} nameStats={expenses.nameStats} onAddExpense={expenses.addExpense} onVoidExpense={expenses.voidExpense}
       onEdit={() => navigate({ to: "/shop/$type", params: { type }, search: { edit: true } })} />
   </div>;
 }
