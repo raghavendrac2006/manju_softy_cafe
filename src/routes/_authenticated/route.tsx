@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router"
 import { Home, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { CloudStoreProvider } from "@/lib/cloud-store";
+import { SessionExpiryBoundary } from "@/components/session-expiry";
 import { supabaseRepo } from "@/lib/supabase-repo";
 import { SyncBadge } from "@/components/sync-badge";
 import { defaultShopType } from "@/data/shopTemplates";
@@ -35,25 +36,27 @@ function AuthenticatedLayout() {
     await navigate({ to: "/auth", replace: true });
   };
   return (
-    <CloudStoreProvider key={user.id} userId={user.id} repo={supabaseRepo}>
-      <div className="mx-auto min-h-screen max-w-md px-5 pb-32 pt-6">
-        <div className="mb-4 flex justify-end"><SyncBadge /></div>
-        <Outlet />
-      </div>
-      <nav className="fixed inset-x-0 bottom-0 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="mx-auto flex max-w-md justify-center gap-3 p-3">
-          <Link to="/shop/$type" params={{ type: defaultShopType }} activeOptions={{ exact: true }}
-            className="flex h-16 min-w-32 flex-col items-center justify-center rounded-2xl text-muted-foreground data-[status=active]:bg-accent data-[status=active]:text-accent-foreground">
-            <Home className="size-7" />
-            <span className="text-sm font-semibold">Home</span>
-          </Link>
-          <Button variant="ghost" type="button" onClick={() => void signOut()}
-            className="flex h-16 min-w-32 flex-col items-center justify-center rounded-2xl text-muted-foreground [&_svg]:size-7">
-            <LogOut className="size-7" />
-            <span className="text-sm font-semibold">Sign out</span>
-          </Button>
+    <SessionExpiryBoundary key={user.id} userId={user.id} email={user.email}>
+      <CloudStoreProvider key={user.id} userId={user.id} repo={supabaseRepo}>
+        <div className="mx-auto min-h-screen max-w-md px-5 pb-32 pt-6">
+          <div className="mb-4 flex justify-end"><SyncBadge /></div>
+          <Outlet />
         </div>
-      </nav>
-    </CloudStoreProvider>
+        <nav className="fixed inset-x-0 bottom-0 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+          <div className="mx-auto flex max-w-md justify-center gap-3 p-3">
+            <Link to="/shop/$type" params={{ type: defaultShopType }} activeOptions={{ exact: true }}
+              className="flex h-16 min-w-32 flex-col items-center justify-center rounded-2xl text-muted-foreground data-[status=active]:bg-accent data-[status=active]:text-accent-foreground">
+              <Home className="size-7" />
+              <span className="text-sm font-semibold">Home</span>
+            </Link>
+            <Button variant="ghost" type="button" onClick={() => void signOut()}
+              className="flex h-16 min-w-32 flex-col items-center justify-center rounded-2xl text-muted-foreground [&_svg]:size-7">
+              <LogOut className="size-7" />
+              <span className="text-sm font-semibold">Sign out</span>
+            </Button>
+          </div>
+        </nav>
+      </CloudStoreProvider>
+    </SessionExpiryBoundary>
   );
 }

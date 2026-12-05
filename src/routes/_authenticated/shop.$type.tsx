@@ -32,6 +32,7 @@ const BIG_BUTTON =
 
 function ShopPage() {
   const { type } = Route.useParams();
+  const navigate = Route.useNavigate();
   const template = getVisibleShopTemplate(type);
   const { settings, ready } = useShopStore();
   const { edit } = Route.useSearch();
@@ -71,15 +72,15 @@ function ShopPage() {
           <Pencil className="size-6" />
         </button>
       </section>
-      <ItemsSection template={template} onEdit={() => setEditing(true)} />
+      <ItemsSection template={template} onManageItems={() => void navigate({ to: "/shop/$type/items", params: { type } })} />
     </div>
   );
 }
 
-export function ItemsSection({ template, onEdit }: { template: ShopTemplate; onEdit: () => void }) {
+export function ItemsSection({ template, onManageItems }: { template: ShopTemplate; onManageItems: () => void }) {
   const { items: catalog } = useCatalog(template);
   const items = catalog.filter((item) => !item.archived);
-  if (items.length === 0) return <EmptyItems template={template} onEdit={onEdit} />;
+  if (items.length === 0) return <EmptyItems template={template} onManageItems={onManageItems} />;
   return (
     <section className="space-y-4">
       <h2 className="text-xl font-bold">Your items</h2>
@@ -95,7 +96,7 @@ export function ItemsSection({ template, onEdit }: { template: ShopTemplate; onE
   );
 }
 
-function EmptyItems({ template, onEdit }: { template: ShopTemplate; onEdit: () => void }) {
+function EmptyItems({ template, onManageItems }: { template: ShopTemplate; onManageItems: () => void }) {
   const Icon = template.icon;
   return (
     <section className="rounded-3xl border-2 border-dashed border-input bg-card p-6 text-center shadow-soft">
@@ -103,11 +104,9 @@ function EmptyItems({ template, onEdit }: { template: ShopTemplate; onEdit: () =
         <Icon className="size-8" />
       </span>
       <h2 className="mt-5 text-2xl font-bold">No items yet</h2>
-      <p className="mt-2 text-lg text-muted-foreground">
-        Your list is empty for now. Have a look at your shop details and you're good to go.
-      </p>
-      <button onClick={onEdit} className={`${BIG_BUTTON} mt-6 bg-primary text-primary-foreground`}>
-        <Pencil className="size-6" /> Edit shop details
+      <p className="mt-2 text-lg text-muted-foreground">Add your first item to start billing customers.</p>
+      <button onClick={onManageItems} className={`${BIG_BUTTON} mt-6 bg-primary text-primary-foreground`}>
+        <Package className="size-6" /> Add your first item
       </button>
     </section>
   );

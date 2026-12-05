@@ -23,16 +23,16 @@ function renderForm() {
 }
 
 describe("Shop page polish", () => {
-  it("shows a friendly empty state with an edit button when the item list is empty", () => {
-    render(<ShopStoreProvider><ItemsSection template={{ ...template, items: [] }} onEdit={() => {}} /></ShopStoreProvider>);
+  it("shows a friendly empty state with an Add your first item button when the item list is empty", () => {
+    render(<ShopStoreProvider><ItemsSection template={{ ...template, items: [] }} onManageItems={() => {}} /></ShopStoreProvider>);
 
     expect(screen.getByText("No items yet")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /edit shop details/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /add your first item/i })).toBeInTheDocument();
     expect(screen.queryByText("Haircut")).not.toBeInTheDocument();
   });
 
   it("shows the item list instead of the empty state when items exist", () => {
-    render(<ShopStoreProvider><ItemsSection template={template} onEdit={() => {}} /></ShopStoreProvider>);
+    render(<ShopStoreProvider><ItemsSection template={template} onManageItems={() => {}} /></ShopStoreProvider>);
 
     expect(screen.getByText(/Haircut/)).toBeInTheDocument();
     expect(screen.getByText("₹150")).toBeInTheDocument();

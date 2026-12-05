@@ -126,9 +126,13 @@ function RootComponent() {
   const router = useRouter();
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      // An expired session is recovered in place by SessionExpiryBoundary so its
+      // current route, open bill and cart are not unmounted. Explicit sign-out
+      // still navigates to /auth in the authenticated layout. Sign-in screens
+      // navigate themselves; a duplicate SIGNED_IN refresh can race an expiry.
+      if (event === "SIGNED_OUT" || event === "SIGNED_IN") return;
+      if (event !== "USER_UPDATED") return;
       void router.invalidate();
-      if (event === "SIGNED_OUT") void router.navigate({ to: "/auth", replace: true });
     });
     return () => data.subscription.unsubscribe();
   }, [router]);

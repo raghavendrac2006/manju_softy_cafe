@@ -44,7 +44,10 @@ export function HistoryScreen({ shopName, bills, onCancel, onFind }: Props) {
       {todaysBills.length === 0 ? (
         <div className="space-y-4 py-8 text-center">
           <ReceiptText className="mx-auto size-12 text-muted-foreground" />
-          <p className="text-xl font-semibold">No paid bills yet today.</p>
+          <div className="space-y-2">
+            <p className="text-2xl font-semibold">No bills yet today.</p>
+            <p className="text-lg text-muted-foreground">Your paid bills will appear here after your first sale.</p>
+          </div>
         </div>
       ) : (
         <ul className="space-y-4">

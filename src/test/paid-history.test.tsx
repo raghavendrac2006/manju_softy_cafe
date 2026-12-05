@@ -66,7 +66,7 @@ describe("Paid bills", () => {
 
   it("shows the requested empty state when no bills exist today", () => {
     render(<HistoryScreen shopName="Test Snacks" bills={[]} onCancel={() => {}} onFind={async () => null} />);
-    expect(screen.getByText("No paid bills yet today.")).toBeInTheDocument();
+    expect(screen.getByText("No bills yet today.")).toBeInTheDocument();
     expect(screen.getByLabelText("Today's total")).toHaveTextContent(/^₹0$/);
   });
 

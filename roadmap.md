@@ -1,3 +1,11 @@
+# Day 9
+
+- [x] Preserve the current page, open bills and cart through session expiry and re-sign-in.
+- [x] Verify real expired-session renewal (HTTP 200) and show a startup session check.
+- [x] Remove temporary owners and visible demo data; cancel/void test bills/expenses under the no-hard-delete rule.
+- [x] Add first-item and no-bills first-run screens, with tests.
+- [x] Verify the phone-sized owner flow end to end; all 56 tests and typecheck pass.
+
 # Day 8
 
 - [x] Persistent login and signed-in reload/restart verification; automatic refresh covered by generated-client tests.
