@@ -7,10 +7,11 @@ import { PermanentError, type CloudExpense, type Op, type Repo, type ShopSetting
 import { templateCatalog } from "@/lib/item-catalog";
 import type { TicketItem } from "@/lib/cloud-repo";
 import { updateExpenseNameStats } from "@/lib/expense-name-stats";
+import { roundMoney, sanitizeQuantity } from "@/lib/validation";
 
 export type Quantities = Record<string, number>;
 export type SyncStatus = "loading" | "saving" | "saved" | "offline";
-type Draft = { id: string; quantities: Quantities; paid: boolean; items?: TicketItem[] };
+type Draft = { id: string; quantities: Quantities; paid: boolean; paidBy?: "Cash" | "UPI"; items?: TicketItem[] };
 
 const empty: Snapshot = { shops: {}, buyPrices: {}, hasItems: {}, bills: [], openBills: [], expenses: [], expenseNames: [] };
 const outboxKey = (user: string) => `cloud-outbox-v1:${user}`;
@@ -18,6 +19,14 @@ const cacheKey = (user: string) => `cloud-cache-v1:${user}`;
 export const migratedKey = (user: string) => `cloud-migrated-v1:${user}`;
 function readJson<T>(key: string, fallback: T): T {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; }
+}
+function readOutbox(key: string): Op[] {
+  const parsed = readJson<unknown>(key, []);
+  return Array.isArray(parsed) ? (parsed as Op[]) : [];
+}
+function readCache(key: string): Snapshot | null {
+  const parsed = readJson<unknown>(key, null);
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Snapshot) : null;
 }
 function writeJson(key: string, value: unknown) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* memory copy still works */ } }
 
@@ -39,7 +48,7 @@ export function applyOp(data: Snapshot, op: Op): Snapshot {
       if (data.bills.some((bill) => bill.id === op.id)) return data;
       const number = data.openBills.find((bill) => bill.id === op.id)?.number ?? null;
       return { ...data, openBills: data.openBills.filter((bill) => bill.id !== op.id),
-        bills: [{ id: op.id, shopType: op.shopType, number, paidAt: op.paidAt, status: "paid", items: op.items, total: op.total }, ...data.bills] };
+        bills: [{ id: op.id, shopType: op.shopType, number, paidAt: op.paidAt, status: "paid", ...(op.paidBy ? { paidBy: op.paidBy } : {}), items: op.items, total: op.total }, ...data.bills] };
     }
     case "legacyBill": return data.bills.some((bill) => bill.id === op.bill.id) ? data : { ...data, bills: [{ ...op.bill, number: null }, ...data.bills] };
     case "cancelBill": {
@@ -79,8 +88,8 @@ const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}
 const itemsOp = (shop: ShopTemplate, prices: Record<string, number>): Op => ({ kind: "items", shopType: shop.id, items: templateCatalog(shop, prices) });
 
 type Store = {
-  data: Snapshot | null; status: SyncStatus; drafts: Record<string, Draft>; loadError: boolean;
-  enqueue: (op: Op) => void; setBill: (shopType: string, q: Quantities) => void; markPaid: (template: ShopTemplate) => void;
+  data: Snapshot | null; status: SyncStatus; pendingCount: number; drafts: Record<string, Draft>; loadError: boolean;
+  enqueue: (op: Op) => void; setBill: (shopType: string, q: Quantities) => void; markPaid: (template: ShopTemplate, paidBy?: "Cash" | "UPI") => void;
   findBill: (shopType: string, number: number) => Promise<PaidBill | null | "offline">; retry: () => void;
   newBill: (shopType: string) => void; selectBill: (shopType: string, id: string) => void;
   cancelOpen: (shopType: string, id: string) => void;
@@ -91,17 +100,23 @@ export function CloudStoreProvider({ userId, repo, initial, children }: { userId
   const [data, setData] = useState<Snapshot | null>(initial ?? null);
   const dataRef = useRef<Snapshot | null>(initial ?? null);
   const [status, setStatus] = useState<SyncStatus>("loading");
+  const [pendingCount, setPendingCount] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const draftsRef = useRef(drafts);
   const outbox = useRef<Op[]>([]);
   const running = useRef(false);
   const retryTimer = useRef<number | undefined>(undefined);
-  const commit = (next: Snapshot) => { dataRef.current = next; setData(next); writeJson(cacheKey(userId), next); };
+  const commit = useCallback((next: Snapshot) => { dataRef.current = next; setData(next); writeJson(cacheKey(userId), next); }, [userId]);
   const overlay = (snapshot: Snapshot) => outbox.current.reduce(applyOp, snapshot);
 
   const drain = useCallback(async () => {
     if (running.current || !dataRef.current) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setStatus("offline");
+      retryTimer.current = window.setTimeout(() => void drain(), 15_000);
+      return;
+    }
     running.current = true;
     window.clearTimeout(retryTimer.current);
     if (outbox.current.length) setStatus("saving");
@@ -117,41 +132,45 @@ export function CloudStoreProvider({ userId, repo, initial, children }: { userId
         console.error("Cloud rejected a change", error);
       }
       outbox.current = outbox.current.slice(1);
+      setPendingCount(outbox.current.length);
       writeJson(outboxKey(userId), outbox.current);
     }
     try { commit(overlay(await repo.load())); setStatus(outbox.current.length ? "saving" : "saved"); }
     catch { setStatus("offline"); retryTimer.current = window.setTimeout(() => void drain(), 15_000); }
     running.current = false;
     if (outbox.current.length) void drain();
-  }, [repo, userId]);
+  }, [commit, repo, userId]);
 
   const enqueue = useCallback((op: Op) => {
     if (!dataRef.current) return;
     commit(applyOp(dataRef.current, op));
     outbox.current = [...outbox.current, op];
+    setPendingCount(outbox.current.length);
     writeJson(outboxKey(userId), outbox.current);
-    setStatus("saving");
+    setStatus(typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "saving");
     void drain();
-  }, [drain, userId]);
+  }, [commit, drain, userId]);
 
   const start = useCallback(async () => {
-    outbox.current = readJson<Op[]>(outboxKey(userId), []);
+    outbox.current = readOutbox(outboxKey(userId));
+    setPendingCount(outbox.current.length);
     let snapshot: Snapshot;
     try { snapshot = await repo.load(); setLoadError(false); }
     catch {
-      const cached = readJson<Snapshot | null>(cacheKey(userId), null);
+      const cached = readCache(cacheKey(userId));
       if (!cached) { setLoadError(true); setStatus("offline"); return; }
       snapshot = cached; setStatus("offline");
     }
     commit(overlay({ ...empty, ...snapshot }));
     if (!readJson(migratedKey(userId), false)) {
       for (const op of legacyOps(dataRef.current as Snapshot)) { commit(applyOp(dataRef.current as Snapshot, op)); outbox.current.push(op); }
+      setPendingCount(outbox.current.length);
       writeJson(outboxKey(userId), outbox.current);
       writeJson(migratedKey(userId), true);
     }
     if (!(dataRef.current as Snapshot).expenseNames.length) enqueue({ kind: "names", names: [...categories] });
     void drain();
-  }, [repo, userId, drain, enqueue]);
+  }, [commit, repo, userId, drain, enqueue]);
 
   useEffect(() => {
     void start();
@@ -179,7 +198,13 @@ export function CloudStoreProvider({ userId, repo, initial, children }: { userId
     draftsRef.current = next; setDrafts(next);
   };
   const setBill = (shopType: string, requested: Quantities) => {
-    const q = normalizeTakeaway(requested);
+    const sanitized = Object.fromEntries(
+      Object.entries(requested).flatMap(([key, qty]) => {
+        const clean = sanitizeQuantity(qty);
+        return clean > 0 ? [[key, clean] as const] : [];
+      }),
+    );
+    const q = normalizeTakeaway(sanitized);
     const previous = draftsRef.current[shopType];
     if (previous?.paid && Object.keys(q).length > 0) return; // paid snapshots cannot change; clearing starts fresh
     const next = { ...draftsRef.current };
@@ -202,31 +227,33 @@ export function CloudStoreProvider({ userId, repo, initial, children }: { userId
         return old ? [old] : item ? [{ id: item.key, name: item.name, price: item.price, emoji: item.emoji ?? "🍦" }] : [];
       });
       next[shopType] = { id, quantities: q, paid: false, items };
-      enqueue({ kind: "draftBill", id, quantities: q, items, total: items.reduce((sum, item) => sum + item.price * (q[item.id] ?? 0), 0) });
+      enqueue({ kind: "draftBill", id, quantities: q, items, total: roundMoney(items.reduce((sum, item) => sum + item.price * (q[item.id] ?? 0), 0)) });
     }
     draftsRef.current = next; setDrafts(next);
   };
-  const markPaid = (template: ShopTemplate) => {
+  const markPaid = (template: ShopTemplate, paidBy?: "Cash" | "UPI") => {
     const selected = draftsRef.current[template.id];
     const open = dataRef.current?.openBills.find((bill) => bill.shopType === template.id);
     const draft = selected ?? (open ? { id: open.id, quantities: open.quantities ?? {}, items: open.items ?? [], paid: false } : undefined);
     if (!draft || draft.paid || !dataRef.current) return;
+    if (dataRef.current.bills.some((bill) => bill.id === draft.id)) return;
     const buyPrices = dataRef.current.buyPrices[template.id] ?? {};
     const items = (draft.items ?? template.items).filter((item) => (draft.quantities[item.id] ?? 0) > 0)
       .map((item) => ({ name: item.name, quantity: draft.quantities[item.id] ?? 0, price: item.price,
         costPerUnit: buyPrices[item.id] ?? 0, hasBuyPrice: item.id === TAKEAWAY_ID || buyPrices[item.id] !== undefined }));
-    const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const total = roundMoney(items.reduce((sum, item) => sum + item.price * item.quantity, 0));
     if (total <= 0) return;
-    draftsRef.current = { ...draftsRef.current, [template.id]: { ...draft, paid: true } };
+    const resolvedPaidBy = paidBy ?? "UPI";
+    draftsRef.current = { ...draftsRef.current, [template.id]: { ...draft, paid: true, paidBy: resolvedPaidBy } };
     setDrafts(draftsRef.current);
-    enqueue({ kind: "payBill", id: draft.id, shopType: template.id, paidAt: new Date().toISOString(), items, total });
+    enqueue({ kind: "payBill", id: draft.id, shopType: template.id, paidAt: new Date().toISOString(), items, total, paidBy: resolvedPaidBy });
   };
   const findBill = async (shopType: string, number: number) => {
     const local = dataRef.current?.bills.find((bill) => bill.shopType === shopType && bill.number === number);
     if (local) return local;
     try { return await repo.findBill(shopType, number); } catch { return "offline" as const; }
   };
-  return <Ctx.Provider value={{ data, status, drafts, loadError, enqueue, setBill, markPaid, findBill, newBill, selectBill, cancelOpen, retry: () => void start() }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ data, status, pendingCount, drafts, loadError, enqueue, setBill, markPaid, findBill, newBill, selectBill, cancelOpen, retry: () => void start() }}>{children}</Ctx.Provider>;
 }
 
 export function useCloud() {
@@ -268,7 +295,7 @@ export function useBill(shopType: string) {
   const quantities = draft?.quantities ?? {};
   const setQuantities = (q: Quantities) => { if (!selected && open) selectBill(shopType, open.id); setBill(shopType, q); };
   const takeaway = (quantities[TAKEAWAY_ID] ?? 0) > 0;
-  return { quantities, paid: draft?.paid ?? false, number, hasDraft: Boolean(draft), items: draft?.items ?? [], activeId: draft?.id, openBills,
+  return { quantities, paid: draft?.paid ?? false, paidBy: draft?.paidBy, number, hasDraft: Boolean(draft), items: draft?.items ?? [], activeId: draft?.id, openBills,
     setQuantities, markPaid, takeaway,
     /** Dine in removes the charge line; takeaway adds it as the last line of the bill. */
     setTakeaway: (on: boolean) => { if (on !== takeaway) setQuantities(on ? { ...quantities, [TAKEAWAY_ID]: 1 } : Object.fromEntries(Object.entries(quantities).filter(([key]) => key !== TAKEAWAY_ID))); },

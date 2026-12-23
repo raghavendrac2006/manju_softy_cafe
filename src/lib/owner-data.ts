@@ -1,9 +1,11 @@
 import { todaySummary, type PaidBill } from "@/lib/paid-history";
 import { TAKEAWAY_NAME } from "@/lib/takeaway";
+import { roundMoney } from "@/lib/validation";
 
 export type BuyPrices = Record<string, number>;
 export const categories = ["Milk", "Sugar", "Electricity", "Rent", "Salary", "Other"] as const;
-export type Expense = { id: string; amount: number; category: string; note: string; date: string; name?: string; status?: "active" | "void" };
+export type ExpenseFrequency = "daily" | "weekly" | "monthly";
+export type Expense = { id: string; amount: number; category: string; note: string; date: string; name?: string; frequency?: ExpenseFrequency; status?: "active" | "void" };
 export const buyPricesKey = (shop: string) => `buy-prices-v1:${shop}`;
 export const expensesKey = (shop: string) => `expenses-v1:${shop}`;
 const fallback = new Map<string, unknown>();
@@ -43,11 +45,26 @@ export function ownerSummary(bills: PaidBill[], expenses: Expense[], now: Date) 
   const today = todaySummary(bills, now);
   const cost = today.bills.reduce((sum, bill) => sum + bill.items.reduce((s, line) => s + (line.costPerUnit ?? 0) * line.quantity, 0), 0);
   const todaysExpenses = expenses.filter((expense) => expense.date === localDate(now));
-  const expenseTotal = todaysExpenses.filter((expense) => expense.status !== "void").reduce((sum, expense) => sum + expense.amount, 0);
-  const round = (value: number) => Math.round(value * 100) / 100;
-  return { sales: today.total, cost: round(cost), expenses: round(expenseTotal),
-    profit: round(today.total - cost - expenseTotal), todaysExpenses,
-    missingBuyPrice: today.bills.some((bill) => bill.items.some((line) => line.hasBuyPrice === false || line.costPerUnit === undefined)) };
+  const active = todaysExpenses.filter((expense) => expense.status !== "void");
+  let daily = 0;
+  let weekly = 0;
+  let monthly = 0;
+  for (const expense of active) {
+    if (expense.frequency === "weekly") weekly += expense.amount;
+    else if (expense.frequency === "monthly") monthly += expense.amount;
+    else daily += expense.amount;
+  }
+  const expenseTotal = roundMoney(daily + weekly + monthly);
+  const adjustedExpenses = roundMoney(daily + weekly / 7 + monthly / 30);
+  return {
+    sales: today.total,
+    cost: roundMoney(cost),
+    expenses: expenseTotal,
+    cashLeft: roundMoney(today.total - cost - expenseTotal),
+    profit: roundMoney(today.total - cost - adjustedExpenses),
+    todaysExpenses,
+    missingBuyPrice: today.bills.some((bill) => bill.items.some((line) => line.hasBuyPrice === false || line.costPerUnit === undefined)),
+  };
 }
 
 /** Use calendar arithmetic, not 24-hour offsets, across daylight-saving changes. */

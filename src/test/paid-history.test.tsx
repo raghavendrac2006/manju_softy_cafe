@@ -89,7 +89,7 @@ describe("Paid bills", () => {
     repo.setOnline(false);
     openPayment(repo);
     fireEvent.click(screen.getByRole("button", { name: "Mark as paid" }));
-    await waitFor(() => expect(screen.getByLabelText("Save status")).toHaveTextContent("Offline · will retry"));
+    await waitFor(() => expect(screen.getByLabelText("Save status")).toHaveTextContent(/Offline — .*saved on phone/));
     expect(screen.getByLabelText("Today's total")).toHaveTextContent(/^₹80$/);
     expect(screen.getByRole("button", { name: "Start new bill" })).toBeEnabled();
     expect(paidRows(repo)).toHaveLength(0);

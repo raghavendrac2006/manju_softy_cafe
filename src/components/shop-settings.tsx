@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { ShopTemplate } from "@/data/shopTemplates";
 import { useShopStore } from "@/lib/shop-store";
 import { useCatalog } from "@/lib/cloud-store";
+import { isValidMoney, isValidUpiId, roundMoney } from "@/lib/validation";
 
 const BIG_BUTTON =
   "flex h-16 w-full items-center justify-center gap-2 rounded-2xl text-xl font-bold shadow-soft transition active:scale-[0.98]";
@@ -55,6 +56,7 @@ export function SetupForm({ template, onDone, fixedName }: { template: ShopTempl
   const [buyPrices, setBuyPrices] = useState<Record<string, string>>({});
   useEffect(() => {
     setBuyPrices(Object.fromEntries(Object.entries(storedBuyPrices(template.id)).map(([id, value]) => [id, String(value)])));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template.id]);
   const Icon = template.icon;
   const canSave = shopName.trim().length > 0 && upiId.trim().length > 0;
@@ -62,11 +64,11 @@ export function SetupForm({ template, onDone, fixedName }: { template: ShopTempl
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSave) return;
-    if (!/^[\w.\-]+@[\w]+$/.test(upiId.trim())) return setError("Enter a valid UPI ID, like name@bank.");
+    if (!isValidUpiId(upiId)) return setError("Enter a valid UPI ID, like name@bank.");
     const entered = Object.entries(buyPrices).filter(([, value]) => value.trim() !== "");
-    if (entered.some(([, value]) => !Number.isFinite(Number(value)) || Number(value) < 0)) return setError("Buy prices must be zero or more.");
+    if (entered.some(([, value]) => !isValidMoney(Number(value)))) return setError("Buy prices must be zero or more.");
     saveSettings(template.id, { shopName: shopName.trim(), upiId: upiId.trim() });
-    if (existing && !fixedName) saveBuyPrices(template.id, Object.fromEntries(entered.map(([id, value]) => [id, Number(value)])));
+    if (existing && !fixedName) saveBuyPrices(template.id, Object.fromEntries(entered.map(([id, value]) => [id, roundMoney(Number(value))])));
     onDone();
   };
 
@@ -89,6 +91,7 @@ export function SetupForm({ template, onDone, fixedName }: { template: ShopTempl
         value={shopName}
         onChange={setShopName}
         placeholder="e.g. Ravi's Salon"
+        maxLength={120}
       />
       </>}
       <Field
@@ -98,6 +101,7 @@ export function SetupForm({ template, onDone, fixedName }: { template: ShopTempl
         onChange={setUpiId}
         placeholder="e.g. manju@okbank"
         inputMode="email"
+        maxLength={120}
       />
       {existing && !fixedName && <section className="space-y-5">
         <h2 className="text-2xl font-bold">Item prices</h2>
@@ -132,6 +136,7 @@ function Field(props: {
   onChange: (v: string) => void;
   placeholder: string;
   inputMode?: "email";
+  maxLength?: number;
 }) {
   const id = useId();
   return (
@@ -143,6 +148,7 @@ function Field(props: {
         onChange={(e) => props.onChange(e.target.value)}
         placeholder={props.placeholder}
         inputMode={props.inputMode}
+        maxLength={props.maxLength}
         autoCapitalize={props.inputMode ? "none" : "words"}
         aria-describedby={`${id}-helper`}
         className="h-16 w-full rounded-2xl border-2 border-input bg-card px-5 text-xl outline-none focus:border-primary"

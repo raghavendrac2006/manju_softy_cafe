@@ -6,6 +6,7 @@ import type { ItemRow } from "@/lib/cloud-repo";
 import { useCatalog } from "@/lib/cloud-store";
 import { itemCategory, menuCategories, otherCategory, snackEmojis } from "@/lib/item-catalog";
 import { ItemPhoto } from "@/components/item-photo";
+import { isSafeImageUrl, isValidMoney, roundMoney } from "@/lib/validation";
 
 const big = "h-14 w-full rounded-xl text-lg font-semibold [&_svg]:size-6";
 const field = "h-14 w-full min-w-0 rounded-xl border-2 border-input bg-card px-4 text-xl focus:border-primary";
@@ -44,15 +45,18 @@ function ItemForm({ item, categories, onSave, onCancel }: { item: ItemRow | null
   const [emoji, setEmoji] = useState(item?.emoji ?? "🍦");
   const [category, setCategory] = useState(item ? itemCategory(item) : categories[0] ?? otherCategory);
   const [imageUrl, setImageUrl] = useState(item?.imageUrl ?? "");
-  const valid = name.trim().length > 0 && price.trim() !== "" && Number.isFinite(Number(price)) && Number(price) >= 0 && (buy === "" || Number.isFinite(Number(buy)) && Number(buy) >= 0);
-  return <form className="space-y-5 border-y py-5" onSubmit={(event) => { event.preventDefault(); if (valid) onSave({ ...item, key: item?.key ?? crypto.randomUUID(), name: name.trim(), price: Number(price), buyPrice: buy === "" ? null : Number(buy), emoji, category, imageUrl: imageUrl.trim() }); }}>
+  const cleanUrl = imageUrl.trim();
+  const safeUrl = isSafeImageUrl(cleanUrl);
+  const valid = name.trim().length > 0 && price.trim() !== "" && isValidMoney(Number(price)) && (buy === "" || isValidMoney(Number(buy))) && safeUrl;
+  return <form className="space-y-5 border-y py-5" onSubmit={(event) => { event.preventDefault(); if (valid) onSave({ ...item, key: item?.key ?? crypto.randomUUID(), name: name.trim(), price: roundMoney(Number(price)), buyPrice: buy === "" ? null : roundMoney(Number(buy)), emoji, category, imageUrl: cleanUrl }); }}>
     <h2 className="text-2xl font-bold">{item ? "Edit item" : "Add item"}</h2>
     <label className="block space-y-2"><span className="text-lg font-semibold">Item name</span><input autoFocus required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} className={field} /></label>
     <label className="block space-y-2"><span className="text-lg font-semibold">Selling price (₹)</span><input required type="number" min="0" step="0.01" inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} className={field} /></label>
     <label className="block space-y-2"><span className="text-lg font-semibold">Buy price (₹) (optional)</span><input type="number" min="0" step="0.01" inputMode="decimal" value={buy} onChange={(event) => setBuy(event.target.value)} className={field} /></label>
     <label className="block space-y-2"><span className="text-lg font-semibold">Category</span><select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)} className={field}>{categories.map((value) => <option key={value}>{value}</option>)}</select></label>
     <label className="block space-y-2"><span className="text-lg font-semibold">Photo link (optional)</span><input type="url" inputMode="url" placeholder="https://…" maxLength={500} value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} className={field} />
-      <span className="block text-base text-muted-foreground">Paste a link to a photo. If it does not load, the emoji is shown instead.</span></label>
+      {!safeUrl ? <span role="alert" className="block text-base font-medium text-destructive">Photo link must start with https://.</span>
+        : <span className="block text-base text-muted-foreground">Paste a link to a photo. If it does not load, the emoji is shown instead.</span>}</label>
     <ItemPhoto src={imageUrl.trim() || undefined} emoji={emoji} className="h-32 w-full rounded-xl" />
     <fieldset className="space-y-3"><legend className="text-lg font-semibold">Emoji (shown if the photo does not load)</legend><div className="grid grid-cols-4 gap-2 min-[380px]:grid-cols-5">{snackEmojis.map((value) => <Button key={value} type="button" aria-label={`Choose ${value}`} aria-pressed={emoji === value} variant={emoji === value ? "default" : "outline"} className="h-14 min-w-0 rounded-lg p-0 text-3xl" onClick={() => setEmoji(value)}>{value}</Button>)}</div></fieldset>
     <Button type="submit" disabled={!valid} className={big}><Check /> Save item</Button>

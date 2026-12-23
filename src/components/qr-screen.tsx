@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowLeft, Check, QrCode, ReceiptText, Settings } from "lucide-react";
+import { ArrowLeft, Banknote, Check, Copy, QrCode, ReceiptText, Settings, Share2 } from "lucide-react";
 import { TAKEAWAY_CHARGE, TAKEAWAY_NAME } from "@/lib/takeaway";
 import { Button } from "@/components/ui/button";
 import type { ShopTemplate } from "@/data/shopTemplates";
@@ -8,6 +9,7 @@ import { formatBillNumber } from "@/lib/cloud-repo";
 import { billTotal, buildUpiLink } from "@/lib/upi";
 import { rupees } from "@/components/bill-screen";
 import { useCatalog } from "@/lib/cloud-store";
+import { buildWhatsAppShareUrl, formatPlainReceipt } from "@/lib/receipt";
 
 type Props = {
   template: ShopTemplate;
@@ -19,11 +21,31 @@ type Props = {
 };
 
 export function QrScreen({ template, shopName, upiId, onBack, onNewBill, onOpenSettings }: Props) {
-  const { quantities, paid, number, hasDraft, markPaid, newBill, items: ticketItems, takeaway } = useBill(template.id);
+  const { quantities, paid, paidBy, number, hasDraft, markPaid, newBill, items: ticketItems, takeaway } = useBill(template.id);
   const { items: catalog } = useCatalog(template);
   const items = ticketItems.length ? ticketItems : catalog.map((item) => ({ id: item.key, name: item.name, price: item.price }));
   const total = billTotal(items, quantities);
+  const [copied, setCopied] = useState(false);
   const big = "h-16 w-full rounded-2xl text-xl font-bold [&_svg]:size-6!";
+  const receiptText = formatPlainReceipt({
+    shopName,
+    billNumber: number,
+    paidAt: new Date().toISOString(),
+    items: items.filter((item) => (quantities[item.id] ?? 0) > 0).map((item) => ({
+      name: item.name,
+      quantity: quantities[item.id] ?? 0,
+      price: item.price,
+    })),
+    total,
+    paidBy: paidBy ?? "UPI",
+  });
+  const copyReceipt = async () => {
+    try {
+      await navigator.clipboard?.writeText(receiptText);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2_000);
+    } catch { /* Clipboard unavailable */ }
+  };
 
   return (
     <div className="space-y-8 pb-8">
@@ -61,11 +83,20 @@ export function QrScreen({ template, shopName, upiId, onBack, onNewBill, onOpenS
         {paid ? (
           <>
             <p role="status" className="flex items-center justify-center gap-2 font-display text-4xl text-brand-green">Paid <Check className="size-8" /></p>
+            <div className="grid grid-cols-2 gap-3">
+              <Button asChild variant="outline" className="h-14 rounded-2xl text-lg font-semibold [&_svg]:size-5!">
+                <a href={buildWhatsAppShareUrl(receiptText)} target="_blank" rel="noopener noreferrer"><Share2 /> Share on WhatsApp</a>
+              </Button>
+              <Button type="button" variant="outline" className="h-14 rounded-2xl text-lg font-semibold [&_svg]:size-5!" onClick={() => void copyReceipt()}>
+                {copied ? <Check /> : <Copy />} {copied ? "Copied ✓" : "Copy bill"}
+              </Button>
+            </div>
             <Button className={big} onClick={() => { newBill(); onNewBill(); }}><ReceiptText /> Start new bill</Button>
           </>
         ) : (
           <>
-        <Button disabled={total <= 0} onClick={() => markPaid(template)} className={big}><Check /> Mark as paid</Button>
+        <Button disabled={paid || total <= 0} onClick={() => markPaid(template, "UPI")} className={big}><Check /> Mark as paid</Button>
+        <Button variant="outline" disabled={paid || total <= 0} onClick={() => markPaid(template, "Cash")} className={big}><Banknote /> Paid by Cash</Button>
         <Button variant="outline" onClick={onBack} className={big}><ArrowLeft /> Back to bill</Button>
         <Button variant="secondary" className={big}
           onClick={() => { if (window.confirm("Start a new bill? The current bill will stay open.")) { newBill(); onNewBill(); } }}>

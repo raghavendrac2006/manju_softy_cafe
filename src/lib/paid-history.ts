@@ -1,3 +1,5 @@
+import { roundMoney } from "@/lib/validation";
+
 export type PaidLine = { name: string; quantity: number; price: number; costPerUnit?: number; hasBuyPrice?: boolean };
 export type PaidBill = {
   id: string;
@@ -6,6 +8,7 @@ export type PaidBill = {
   status: "paid" | "cancelled";
   /** Sequential per shop; null until the cloud assigns it (e.g. created offline). */
   number?: number | null;
+  paidBy?: "Cash" | "UPI";
   items: PaidLine[];
   total: number;
 };
@@ -47,5 +50,5 @@ export function todaySummary(bills: PaidBill[], now: Date) {
   const today = bills.filter((bill) => bill.status === "paid"
     && new Date(bill.paidAt).toDateString() === now.toDateString())
     .sort((a, b) => Date.parse(b.paidAt) - Date.parse(a.paidAt));
-  return { bills: today, count: today.length, total: today.reduce((sum, bill) => sum + bill.total, 0) };
+  return { bills: today, count: today.length, total: roundMoney(today.reduce((sum, bill) => sum + bill.total, 0)) };
 }

@@ -1,0 +1,19 @@
+{
+  "name": "Manju Softy Café",
+  "short_name": "Manju Café",
+  "description": "Counter billing, UPI QR payments, history and profit for Manju Softy Café.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#22302C",
+  "theme_color": "#22302C",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

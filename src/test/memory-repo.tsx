@@ -65,7 +65,7 @@ export function createMemoryRepo(userId = "owner-a", db: Db = { bills: [], expen
           const row = own(op.id);
           if (!row) throw new PermanentError("not yours");
           if (row.status !== "open") { if (row.total !== op.total) throw new PermanentError("Paid bills cannot be edited"); return; }
-          Object.assign(row, { status: "paid", paidAt: op.paidAt, items: op.items, total: op.total }); return;
+          Object.assign(row, { status: "paid", paidAt: op.paidAt, items: op.items, total: op.total, ...(op.paidBy ? { paidBy: op.paidBy } : {}) }); return;
         }
         case "cancelBill": { const row = own(op.id); if (row) row.status = "cancelled"; return; }
         case "addExpense": if (!db.expenses.some((e) => e.id === op.expense.id)) { db.expenses.push({ ...op.expense, userId }); if (op.expense.name) db.names[userId] = [...new Set([...(db.names[userId] ?? []), op.expense.name])]; } return;

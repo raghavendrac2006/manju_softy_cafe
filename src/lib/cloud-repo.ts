@@ -24,7 +24,7 @@ export type Op =
   | { kind: "items"; shopType: string; items: ItemRow[] }
   | { kind: "openBill"; id: string; shopType: string }
   | { kind: "draftBill"; id: string; quantities: Record<string, number>; items: TicketItem[]; total: number }
-  | { kind: "payBill"; id: string; shopType: string; paidAt: string; items: PaidLine[]; total: number }
+  | { kind: "payBill"; id: string; shopType: string; paidAt: string; items: PaidLine[]; total: number; paidBy?: "Cash" | "UPI" }
   | { kind: "legacyBill"; bill: PaidBill }
   | { kind: "cancelBill"; id: string }
   | { kind: "addExpense"; expense: CloudExpense }
