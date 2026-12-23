@@ -14,9 +14,9 @@ export const Route = createFileRoute("/_authenticated/shop/$type_/owner")({
     return { name: template.name };
   },
   head: ({ loaderData }) => ({ meta: [
-    { title: `Profit & Expenses · ${loaderData?.name ?? "Shop"} — Counter` },
-    { name: "description", content: "Track today's sales, item costs, expenses and estimated shop profit in Counter." },
-    { property: "og:title", content: `Profit & Expenses · ${loaderData?.name ?? "Shop"} — Counter` },
+    { title: `Profit & Expenses · ${loaderData?.name ?? "Shop"} — Manju Softy Café` },
+    { name: "description", content: "Track today's sales, item costs, expenses and estimated shop profit at Manju Softy Café." },
+    { property: "og:title", content: `Profit & Expenses · ${loaderData?.name ?? "Shop"} — Manju Softy Café` },
     { property: "og:description", content: "Daily sales, costs and expenses for your local shop." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
@@ -39,6 +39,6 @@ function OwnerPage() {
     </Button>
     <OwnerScreen shopType={type} shopName={settings[type]?.shopName ?? template.name} bills={history.bills}
       expenses={expenses.expenses} expenseNames={expenses.names} nameStats={expenses.nameStats} onAddExpense={expenses.addExpense} onVoidExpense={expenses.voidExpense}
-      onEdit={() => navigate({ to: "/shop/$type", params: { type }, search: { edit: true } })} />
+      onEdit={() => navigate({ to: "/shop/$type/items", params: { type } })} />
   </div>;
 }

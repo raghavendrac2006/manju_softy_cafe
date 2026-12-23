@@ -11,9 +11,9 @@ export const Route = createFileRoute("/_authenticated/shop/$type_/qr")({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: `Payment QR · ${loaderData?.name ?? "Shop"} — Counter` },
+      { title: `Payment QR · ${loaderData?.name ?? "Shop"} — Manju Softy Café` },
       { name: "description", content: "Show customers a UPI QR code for the current bill amount." },
-      { property: "og:title", content: `Payment QR · ${loaderData?.name ?? "Shop"} — Counter` },
+      { property: "og:title", content: `Payment QR · ${loaderData?.name ?? "Shop"} — Manju Softy Café` },
       { property: "og:description", content: "Customers scan with any UPI app to pay the bill." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -29,11 +29,11 @@ function QrPage() {
   const navigate = useNavigate();
   if (!template) throw notFound();
   if (!ready) return null;
-  const toBill = () => navigate({ to: "/shop/$type/bill", params: { type } });
+  const toBill = () => navigate({ to: "/shop/$type", params: { type } });
   return (
-    <QrScreen template={template} shopName={settings[type]?.shopName ?? template.name}
+    <QrScreen template={template} shopName={template.name}
       upiId={settings[type]?.upiId?.trim() || undefined}
       onBack={toBill} onNewBill={toBill}
-      onOpenSettings={() => navigate({ to: "/shop/$type", params: { type } })} />
+      onOpenSettings={() => navigate({ to: "/shop/$type/settings", params: { type } })} />
   );
 }

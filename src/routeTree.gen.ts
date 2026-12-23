@@ -18,6 +18,7 @@ import { Route as AuthenticatedShopTypeHistoryRouteImport } from './routes/_auth
 import { Route as AuthenticatedShopTypeItemsRouteImport } from './routes/_authenticated/shop.$type_.items'
 import { Route as AuthenticatedShopTypeOwnerRouteImport } from './routes/_authenticated/shop.$type_.owner'
 import { Route as AuthenticatedShopTypeQrRouteImport } from './routes/_authenticated/shop.$type_.qr'
+import { Route as AuthenticatedShopTypeSettingsRouteImport } from './routes/_authenticated/shop.$type_.settings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -67,6 +68,12 @@ const AuthenticatedShopTypeQrRoute = AuthenticatedShopTypeQrRouteImport.update({
   path: '/shop/$type/qr',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedShopTypeSettingsRoute =
+  AuthenticatedShopTypeSettingsRouteImport.update({
+    id: '/shop/$type_/settings',
+    path: '/shop/$type/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -77,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/shop/$type/items': typeof AuthenticatedShopTypeItemsRoute
   '/shop/$type/owner': typeof AuthenticatedShopTypeOwnerRoute
   '/shop/$type/qr': typeof AuthenticatedShopTypeQrRoute
+  '/shop/$type/settings': typeof AuthenticatedShopTypeSettingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -87,6 +95,7 @@ export interface FileRoutesByTo {
   '/shop/$type/items': typeof AuthenticatedShopTypeItemsRoute
   '/shop/$type/owner': typeof AuthenticatedShopTypeOwnerRoute
   '/shop/$type/qr': typeof AuthenticatedShopTypeQrRoute
+  '/shop/$type/settings': typeof AuthenticatedShopTypeSettingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -99,6 +108,7 @@ export interface FileRoutesById {
   '/_authenticated/shop/$type_/items': typeof AuthenticatedShopTypeItemsRoute
   '/_authenticated/shop/$type_/owner': typeof AuthenticatedShopTypeOwnerRoute
   '/_authenticated/shop/$type_/qr': typeof AuthenticatedShopTypeQrRoute
+  '/_authenticated/shop/$type_/settings': typeof AuthenticatedShopTypeSettingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/shop/$type/items'
     | '/shop/$type/owner'
     | '/shop/$type/qr'
+    | '/shop/$type/settings'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/shop/$type/items'
     | '/shop/$type/owner'
     | '/shop/$type/qr'
+    | '/shop/$type/settings'
   id:
     | '__root__'
     | '/'
@@ -132,6 +144,7 @@ export interface FileRouteTypes {
     | '/_authenticated/shop/$type_/items'
     | '/_authenticated/shop/$type_/owner'
     | '/_authenticated/shop/$type_/qr'
+    | '/_authenticated/shop/$type_/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -205,6 +218,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedShopTypeQrRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/shop/$type_/settings': {
+      id: '/_authenticated/shop/$type_/settings'
+      path: '/shop/$type/settings'
+      fullPath: '/shop/$type/settings'
+      preLoaderRoute: typeof AuthenticatedShopTypeSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -215,6 +235,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedShopTypeItemsRoute: typeof AuthenticatedShopTypeItemsRoute
   AuthenticatedShopTypeOwnerRoute: typeof AuthenticatedShopTypeOwnerRoute
   AuthenticatedShopTypeQrRoute: typeof AuthenticatedShopTypeQrRoute
+  AuthenticatedShopTypeSettingsRoute: typeof AuthenticatedShopTypeSettingsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -224,6 +245,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedShopTypeItemsRoute: AuthenticatedShopTypeItemsRoute,
   AuthenticatedShopTypeOwnerRoute: AuthenticatedShopTypeOwnerRoute,
   AuthenticatedShopTypeQrRoute: AuthenticatedShopTypeQrRoute,
+  AuthenticatedShopTypeSettingsRoute: AuthenticatedShopTypeSettingsRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

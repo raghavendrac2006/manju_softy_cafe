@@ -19,22 +19,23 @@ export type Database = {
           bill_number: number
           cancelled_at: string | null
           created_at: string
-          draft_quantities: Json
+          draft_quantities: NonNullable<Json>
           id: string
-          items: Json
+          items: NonNullable<Json>
           paid_at: string | null
           shop_type: string
           status: string
           total: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bill_number?: number
           cancelled_at?: string | null
           created_at?: string
-          draft_quantities?: Json
+          draft_quantities?: NonNullable<Json>
           id: string
-          items?: Json
+          items?: NonNullable<Json>
           paid_at?: string | null
           shop_type: string
           status?: string
@@ -45,9 +46,9 @@ export type Database = {
           bill_number?: number
           cancelled_at?: string | null
           created_at?: string
-          draft_quantities?: Json
+          draft_quantities?: NonNullable<Json>
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           paid_at?: string | null
           shop_type?: string
           status?: string
@@ -66,6 +67,7 @@ export type Database = {
           usage_count: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -100,6 +102,7 @@ export type Database = {
           user_id: string
           voided_at: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category: string
@@ -132,8 +135,10 @@ export type Database = {
         Row: {
           archived: boolean
           buy_price: number | null
+          category: string
           emoji: string
           grid_order: number
+          image_url: string
           in_grid: boolean
           item_key: string
           name: string
@@ -141,11 +146,14 @@ export type Database = {
           shop_type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           buy_price?: number | null
+          category?: string
           emoji?: string
           grid_order?: number
+          image_url?: string
           in_grid?: boolean
           item_key: string
           name: string
@@ -156,8 +164,10 @@ export type Database = {
         Update: {
           archived?: boolean
           buy_price?: number | null
+          category?: string
           emoji?: string
           grid_order?: number
+          image_url?: string
           in_grid?: boolean
           item_key?: string
           name?: string
@@ -175,6 +185,7 @@ export type Database = {
           upi_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           name: string
@@ -197,7 +208,7 @@ export type Database = {
     }
     Functions: {
       expense_name_suggestions: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           category: string
           last_amount: number

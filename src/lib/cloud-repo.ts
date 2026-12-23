@@ -17,7 +17,7 @@ export type Snapshot = {
   catalog?: Record<string, ItemRow[]>;
   nameStats?: ExpenseName[];
 };
-export type ItemRow = { key: string; name: string; price: number; buyPrice: number | null; emoji?: string; archived?: boolean; inGrid?: boolean; order?: number };
+export type ItemRow = { key: string; name: string; price: number; buyPrice: number | null; emoji?: string; archived?: boolean; inGrid?: boolean; order?: number; category?: string; imageUrl?: string };
 /** Every operation is idempotent so the outbox can retry it safely after a dropped connection. */
 export type Op =
   | { kind: "shop"; shopType: string; name: string; upiId: string }

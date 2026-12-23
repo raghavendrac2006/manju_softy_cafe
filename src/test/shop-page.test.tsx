@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { Scissors } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
-import { ItemsSection, SetupForm } from "@/routes/_authenticated/shop.$type";
+import { ItemsSection, SetupForm } from "@/components/shop-settings";
 import { TestStore as ShopStoreProvider } from "@/test/memory-repo";
 import type { ShopTemplate } from "@/data/shopTemplates";
 

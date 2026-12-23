@@ -1,3 +1,12 @@
+# Manju Softy Café
+
+- [x] Chalkboard menu-board theme, brand header, tagline and ice cream icon.
+- [x] Full menu with exact prices, category tabs, stock photos with emoji fallback, editable photo link and category per item.
+- [x] Home is the billing counter; Checkout asks Dine in or Takeaway (₹10 charge line), then UPI QR, Mark as paid, Start new bill.
+- [x] Earlier features kept: sign-in, manage items, open bills, bill numbers, cancel, history search, profit and expenses, copy summary, cloud saving status.
+- [x] Tests for dine in, takeaway, menu items and prices, bill numbers and cancelled bills (64 pass).
+- [ ] Signed-in screens (bottom navigation, Settings, History, Profit) checked on a real phone by the owner: no test account is available to sign in from here.
+
 # Day 9
 
 - [x] Preserve the current page, open bills and cart through session expiry and re-sign-in.

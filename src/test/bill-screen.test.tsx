@@ -52,12 +52,12 @@ describe("Bill quantities and totals", () => {
     expect(screen.getByLabelText("Bill total")).toHaveTextContent("₹0");
   });
 
-  it("keeps Next: Show QR disabled while the total is zero, enabled once above zero", () => {
+  it("keeps Checkout disabled while the total is zero, enabled once above zero", () => {
     openBill();
-    expect(screen.getByRole("button", { name: "Next: Show QR" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Checkout" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Add Haircut, ₹150" }));
-    expect(screen.getByRole("button", { name: "Next: Show QR" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Checkout" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Remove one Haircut" }));
-    expect(screen.getByRole("button", { name: "Next: Show QR" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Checkout" })).toBeDisabled();
   });
 });

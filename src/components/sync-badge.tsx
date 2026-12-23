@@ -10,7 +10,7 @@ export function SyncBadge() {
     saved: { icon: <Check className="size-5" />, text: "Saved ✓", tone: "text-primary" },
     offline: { icon: <CloudOff className="size-5" />, text: "Offline · will retry", tone: "text-destructive" },
   }[status];
-  return <p role="status" aria-label="Save status" className={`flex min-h-10 items-center gap-2 rounded-full bg-card px-4 text-base font-semibold shadow-soft ${view.tone}`}>
+  return <p role="status" aria-label="Save status" className={`flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-card px-3 text-sm font-semibold shadow-soft ${view.tone}`}>
     {status !== "saved" && view.icon}{view.text}
   </p>;
 }

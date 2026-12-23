@@ -1,13 +1,12 @@
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
-import { Home, LogOut } from "lucide-react";
+import { History, Home, Settings, Wallet } from "lucide-react";
+import { BrandMark, BrandName } from "@/components/brand";
 import { supabase } from "@/integrations/supabase/client";
 import { CloudStoreProvider } from "@/lib/cloud-store";
 import { SessionExpiryBoundary } from "@/components/session-expiry";
 import { supabaseRepo } from "@/lib/supabase-repo";
 import { SyncBadge } from "@/components/sync-badge";
 import { defaultShopType } from "@/data/shopTemplates";
-import { Button } from "@/components/ui/button";
-import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -23,37 +22,29 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
 
+const tab = "flex h-16 min-w-0 flex-1 flex-col items-center justify-center rounded-2xl text-muted-foreground data-[status=active]:bg-accent data-[status=active]:text-accent-foreground";
+
 function AuthenticatedLayout() {
   const { user } = Route.useRouteContext();
-  const queryClient = useQueryClient();
-  const navigate = Route.useNavigate();
-  const signOut = async () => {
-    if (!window.confirm("Sign out of this phone?")) return;
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    const { error } = await supabase.auth.signOut({ scope: "local" });
-    if (error) return window.alert("Could not sign out. Please try again.");
-    await navigate({ to: "/auth", replace: true });
-  };
+  const type = defaultShopType;
   return (
     <SessionExpiryBoundary key={user.id} userId={user.id} email={user.email}>
       <CloudStoreProvider key={user.id} userId={user.id} repo={supabaseRepo}>
-        <div className="mx-auto min-h-screen max-w-md px-5 pb-32 pt-6">
-          <div className="mb-4 flex justify-end"><SyncBadge /></div>
+        <div className="mx-auto min-h-screen max-w-md px-5 pb-32 pt-5">
+          <header className="mb-5 flex items-center justify-between gap-3 border-b-2 border-dashed pb-4">
+            <Link to="/shop/$type" params={{ type }} aria-label="Manju Softy Café, home" className="flex min-h-14 min-w-0 items-center gap-3">
+              <BrandMark className="size-12" /><BrandName className="text-2xl" />
+            </Link>
+            <SyncBadge />
+          </header>
           <Outlet />
         </div>
-        <nav className="fixed inset-x-0 bottom-0 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-          <div className="mx-auto flex max-w-md justify-center gap-3 p-3">
-            <Link to="/shop/$type" params={{ type: defaultShopType }} activeOptions={{ exact: true }}
-              className="flex h-16 min-w-32 flex-col items-center justify-center rounded-2xl text-muted-foreground data-[status=active]:bg-accent data-[status=active]:text-accent-foreground">
-              <Home className="size-7" />
-              <span className="text-sm font-semibold">Home</span>
-            </Link>
-            <Button variant="ghost" type="button" onClick={() => void signOut()}
-              className="flex h-16 min-w-32 flex-col items-center justify-center rounded-2xl text-muted-foreground [&_svg]:size-7">
-              <LogOut className="size-7" />
-              <span className="text-sm font-semibold">Sign out</span>
-            </Button>
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card pb-[env(safe-area-inset-bottom)]">
+          <div className="mx-auto flex max-w-md gap-1 p-3">
+            <Link to="/shop/$type" params={{ type }} activeOptions={{ exact: true }} className={tab}><Home className="size-7" /><span className="text-sm font-semibold">Home</span></Link>
+            <Link to="/shop/$type/history" params={{ type }} className={tab}><History className="size-7" /><span className="text-sm font-semibold">History</span></Link>
+            <Link to="/shop/$type/owner" params={{ type }} className={tab}><Wallet className="size-7" /><span className="text-sm font-semibold">Profit</span></Link>
+            <Link to="/shop/$type/settings" params={{ type }} className={tab}><Settings className="size-7" /><span className="text-sm font-semibold">Settings</span></Link>
           </div>
         </nav>
       </CloudStoreProvider>

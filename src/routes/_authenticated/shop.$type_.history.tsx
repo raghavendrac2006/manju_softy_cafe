@@ -13,9 +13,9 @@ export const Route = createFileRoute("/_authenticated/shop/$type_/history")({
     return { name: template.name };
   },
   head: ({ loaderData }) => ({ meta: [
-    { title: `Paid history · ${loaderData?.name ?? "Shop"} — Counter` },
-    { name: "description", content: "See today's paid bills, items, and total for your shop in Counter." },
-    { property: "og:title", content: `Paid history · ${loaderData?.name ?? "Shop"} — Counter` },
+    { title: `Paid history · ${loaderData?.name ?? "Shop"} — Manju Softy Café` },
+    { name: "description", content: "See today's paid bills, items, and total for your shop at Manju Softy Café." },
+    { property: "og:title", content: `Paid history · ${loaderData?.name ?? "Shop"} — Manju Softy Café` },
     { property: "og:description", content: "Daily paid bill totals and itemized shop history." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },

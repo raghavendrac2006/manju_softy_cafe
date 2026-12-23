@@ -41,7 +41,8 @@ export const supabaseRepo: Repo = {
     for (const row of shops.data ?? []) snapshot.shops[row.shop_type] = { shopName: row.name, upiId: row.upi_id };
     for (const row of items.data ?? []) {
       const catalog = snapshot.catalog;
-      if (catalog) (catalog[row.shop_type] ??= []).push({ key: row.item_key, name: row.name, price: Number(row.price), buyPrice: row.buy_price === null ? null : Number(row.buy_price), emoji: row.emoji, archived: row.archived, inGrid: row.in_grid, order: row.grid_order });
+      if (catalog) (catalog[row.shop_type] ??= []).push({ key: row.item_key, name: row.name, price: Number(row.price), buyPrice: row.buy_price === null ? null : Number(row.buy_price), emoji: row.emoji, archived: row.archived, inGrid: row.in_grid, order: row.grid_order,
+        ...(row.category ? { category: row.category } : {}), ...(row.image_url ? { imageUrl: row.image_url } : {}) });
       snapshot.hasItems[row.shop_type] = true;
       const prices = (snapshot.buyPrices[row.shop_type] ??= {});
       if (row.buy_price !== null) prices[row.item_key] = Number(row.buy_price);
@@ -54,17 +55,17 @@ export const supabaseRepo: Repo = {
         return check((await supabase.from("shops").upsert({ shop_type: op.shopType, name: op.name, upi_id: op.upiId }, { onConflict: "user_id,shop_type" })).error);
       case "items":
         return check((await supabase.from("items").upsert(op.items.map((item) => ({ shop_type: op.shopType, item_key: item.key,
-          name: item.name, price: item.price, buy_price: item.buyPrice, emoji: item.emoji ?? "🍦", archived: item.archived ?? false, in_grid: item.inGrid ?? true, grid_order: item.order ?? 0 })), { onConflict: "user_id,shop_type,item_key" })).error);
+          name: item.name, price: item.price, buy_price: item.buyPrice, emoji: item.emoji ?? "🍦", archived: item.archived ?? false, in_grid: item.inGrid ?? true, grid_order: item.order ?? 0, category: item.category ?? "", image_url: item.imageUrl ?? "" })), { onConflict: "user_id,shop_type,item_key" })).error);
       case "openBill":
         return check((await supabase.from("bills").upsert({ id: op.id, shop_type: op.shopType }, { onConflict: "id", ignoreDuplicates: true })).error);
       case "draftBill":
-        return check((await supabase.from("bills").update({ draft_quantities: op.quantities, items: op.items as unknown as Json, total: op.total }).eq("id", op.id).eq("status", "open")).error);
+        return check((await supabase.from("bills").update({ draft_quantities: op.quantities, items: op.items as unknown as NonNullable<Json>, total: op.total }).eq("id", op.id).eq("status", "open")).error);
       case "payBill":
         return check((await supabase.from("bills").upsert({ id: op.id, shop_type: op.shopType, status: "paid", paid_at: op.paidAt,
-          items: op.items as unknown as Json, total: op.total }, { onConflict: "id" })).error);
+          items: op.items as unknown as NonNullable<Json>, total: op.total }, { onConflict: "id" })).error);
       case "legacyBill":
         return check((await supabase.from("bills").upsert({ id: op.bill.id, shop_type: op.bill.shopType, status: "paid", paid_at: op.bill.paidAt,
-          created_at: op.bill.paidAt, items: op.bill.items as unknown as Json, total: op.bill.total }, { onConflict: "id", ignoreDuplicates: true })).error);
+          created_at: op.bill.paidAt, items: op.bill.items as unknown as NonNullable<Json>, total: op.bill.total }, { onConflict: "id", ignoreDuplicates: true })).error);
       case "cancelBill":
         return check((await supabase.from("bills").update({ status: "cancelled" }).eq("id", op.id)).error);
       case "addExpense": {

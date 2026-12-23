@@ -87,7 +87,7 @@ export function OwnerScreen({ shopType, shopName, bills, onEdit, expenses, expen
     </section> : <>
     {today.missingBuyPrice && <section role="note" className="space-y-4 border-l-4 border-input pl-4">
       <p className="text-lg font-medium">Some items have no buy price, so profit may be higher than it really is.</p>
-      <Button onClick={onEdit} variant="outline" className={big}><Pencil /> Edit shop details</Button>
+      <Button onClick={onEdit} variant="outline" className={big}><Pencil /> Add buy prices</Button>
     </section>}
     <section className="space-y-5">
       <h2 className="text-2xl font-bold">Top items today</h2>

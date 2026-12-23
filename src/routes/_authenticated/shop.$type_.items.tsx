@@ -8,9 +8,9 @@ import { useShopStore } from "@/lib/shop-store";
 export const Route = createFileRoute("/_authenticated/shop/$type_/items")({
   loader: ({ params }) => { if (!getVisibleShopTemplate(params.type)) throw notFound(); },
   head: () => ({ meta: [
-    { title: "Manage items · Ice Cream Shop — Counter" },
-    { name: "description", content: "Manage snack and ice cream prices, emojis and archived items in Counter." },
-    { property: "og:title", content: "Manage items · Ice Cream Shop — Counter" },
+    { title: "Manage items · Manju Softy Café" },
+    { name: "description", content: "Manage menu prices, photos, categories and archived items at Manju Softy Café." },
+    { property: "og:title", content: "Manage items · Manju Softy Café" },
     { property: "og:description", content: "Add, edit, archive and restore your shop items." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },

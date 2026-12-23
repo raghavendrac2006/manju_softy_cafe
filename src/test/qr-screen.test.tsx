@@ -37,6 +37,6 @@ describe("UPI QR", () => {
   it("hides the QR and offers settings when the UPI ID is missing", () => {
     renderQr(undefined);
     expect(screen.queryByRole("img", { name: "UPI payment QR code" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open shop settings" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add UPI ID" })).toBeInTheDocument();
   });
 });

@@ -5,10 +5,10 @@ import { defaultShopType } from "@/data/shopTemplates";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Counter — Ice Cream Shop billing" },
-      { name: "description", content: "Billing, UPI QR payments, history and profit for your ice cream shop." },
-      { property: "og:title", content: "Counter — Ice Cream Shop billing" },
-      { property: "og:description", content: "Simple billing and UPI payments for your ice cream shop." },
+      { title: "Manju Softy Café — Billing" },
+      { name: "description", content: "Billing, UPI QR payments, history and profit for Manju Softy Café." },
+      { property: "og:title", content: "Manju Softy Café — Billing" },
+      { property: "og:description", content: "Simple billing and UPI payments for Manju Softy Café." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

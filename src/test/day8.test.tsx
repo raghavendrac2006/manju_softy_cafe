@@ -61,11 +61,13 @@ describe("Day 8 billing rules", () => {
     render(<TestStore><Flow /></TestStore>);
     fireEvent.click(screen.getByRole("button", { name: "Add Samosa, ₹20" }));
     await waitFor(() => expect(screen.getByLabelText("Bill number")).toHaveTextContent("0001"));
-    fireEvent.click(screen.getByRole("button", { name: "Next: Show QR" }));
+    fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dine in" }));
     expect(screen.getByLabelText("Amount to pay")).toHaveTextContent(/^₹20$/);
     fireEvent.click(screen.getByRole("button", { name: "Back to items" }));
     fireEvent.click(screen.getByRole("button", { name: "Add Vanilla Cone, ₹40" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next: Show QR" }));
+    fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dine in" }));
     expect(screen.getByLabelText("Amount to pay")).toHaveTextContent(/^₹60$/);
     expect(screen.getByLabelText("Bill number")).toHaveTextContent("0001");
   });

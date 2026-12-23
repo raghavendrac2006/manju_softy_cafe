@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { IceCreamCone, LogIn, UserPlus } from "lucide-react";
+import { LogIn, UserPlus } from "lucide-react";
+import { BrandMark, BrandName } from "@/components/brand";
+import { shopTagline } from "@/data/shopTemplates";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { defaultShopType } from "@/data/shopTemplates";
@@ -8,10 +10,10 @@ import { defaultShopType } from "@/data/shopTemplates";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Counter Ice Cream Shop" },
-      { name: "description", content: "Owner sign-in for your ice cream shop billing, history and profit." },
-      { property: "og:title", content: "Sign in — Counter Ice Cream Shop" },
-      { property: "og:description", content: "Owner sign-in for ice cream shop billing." },
+      { title: "Sign in — Manju Softy Café" },
+      { name: "description", content: "Owner sign-in for Manju Softy Café billing, history and profit." },
+      { property: "og:title", content: "Sign in — Manju Softy Café" },
+      { property: "og:description", content: "Owner sign-in for Manju Softy Café billing." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -52,8 +54,8 @@ function AuthPage() {
   return (
     <main className="mx-auto min-h-screen max-w-md space-y-8 px-5 py-10">
       <header className="space-y-4">
-        <span className="tile-icon tile-snacks grid size-20 place-items-center rounded-2xl"><IceCreamCone className="size-10" /></span>
-        <h1 className="font-display text-4xl font-bold leading-tight">{mode === "signin" ? "Owner sign in" : "Create owner account"}</h1>
+        <div className="flex items-center gap-4"><BrandMark className="size-20" /><p><BrandName className="block text-4xl" /><span className="mt-2 block text-lg text-brand-green">{shopTagline}</span></p></div>
+        <h1 className="text-3xl leading-tight">{mode === "signin" ? "Owner sign in" : "Create owner account"}</h1>
         <p className="text-lg text-muted-foreground">Your bills, expenses and profit are saved safely to your account.</p>
       </header>
       <form onSubmit={submit} className="space-y-6">

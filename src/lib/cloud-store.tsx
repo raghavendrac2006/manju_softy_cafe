@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { shopTemplates, getShopTemplate, type ShopTemplate } from "@/data/shopTemplates";
+import { shopTemplates, getShopTemplate, defaultShopType, type ShopTemplate } from "@/data/shopTemplates";
+import { TAKEAWAY_ID, normalizeTakeaway, takeawayItem } from "@/lib/takeaway";
 import { readPaidHistory, type PaidBill } from "@/lib/paid-history";
 import { categories, readBuyPrices, readExpenses } from "@/lib/owner-data";
 import { PermanentError, type CloudExpense, type Op, type Repo, type ShopSettings, type Snapshot } from "@/lib/cloud-repo";
@@ -177,7 +178,8 @@ export function CloudStoreProvider({ userId, repo, initial, children }: { userId
     delete next[shopType];
     draftsRef.current = next; setDrafts(next);
   };
-  const setBill = (shopType: string, q: Quantities) => {
+  const setBill = (shopType: string, requested: Quantities) => {
+    const q = normalizeTakeaway(requested);
     const previous = draftsRef.current[shopType];
     if (previous?.paid && Object.keys(q).length > 0) return; // paid snapshots cannot change; clearing starts fresh
     const next = { ...draftsRef.current };
@@ -194,6 +196,7 @@ export function CloudStoreProvider({ userId, repo, initial, children }: { userId
       const catalog = dataRef.current?.catalog?.[shopType] ?? (template ? templateCatalog(template) : []);
       const oldItems = previous?.items ?? dataRef.current?.openBills.find((bill) => bill.id === id)?.items ?? [];
       const items = Object.keys(q).flatMap((key) => {
+        if (key === TAKEAWAY_ID) return [takeawayItem];
         const old = oldItems.find((item) => item.id === key);
         const item = catalog.find((row) => row.key === key);
         return old ? [old] : item ? [{ id: item.key, name: item.name, price: item.price, emoji: item.emoji ?? "🍦" }] : [];
@@ -211,7 +214,7 @@ export function CloudStoreProvider({ userId, repo, initial, children }: { userId
     const buyPrices = dataRef.current.buyPrices[template.id] ?? {};
     const items = (draft.items ?? template.items).filter((item) => (draft.quantities[item.id] ?? 0) > 0)
       .map((item) => ({ name: item.name, quantity: draft.quantities[item.id] ?? 0, price: item.price,
-        costPerUnit: buyPrices[item.id] ?? 0, hasBuyPrice: buyPrices[item.id] !== undefined }));
+        costPerUnit: buyPrices[item.id] ?? 0, hasBuyPrice: item.id === TAKEAWAY_ID || buyPrices[item.id] !== undefined }));
     const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
     if (total <= 0) return;
     draftsRef.current = { ...draftsRef.current, [template.id]: { ...draft, paid: true } };
@@ -234,9 +237,14 @@ export function useCloud() {
 
 export function useShopStore() {
   const { data, enqueue } = useCloud();
+  // The café reuses the UPI ID saved during the earlier trial shop, so the owner need not type it again.
+  const shops = data?.shops ?? {};
+  const earlier = shops["snacks"];
+  const settings = !shops[defaultShopType] && earlier?.upiId
+    ? { ...shops, [defaultShopType]: { shopName: getShopTemplate(defaultShopType)?.name ?? earlier.shopName, upiId: earlier.upiId } } : shops;
   return {
     ready: data !== null,
-    settings: data?.shops ?? {},
+    settings,
     buyPrices: (shopType: string) => data?.buyPrices[shopType] ?? {},
     saveSettings: (shopType: string, s: ShopSettings) => {
       enqueue({ kind: "shop", shopType, name: s.shopName, upiId: s.upiId });
@@ -257,8 +265,13 @@ export function useBill(shopType: string) {
   const open = openBills[0];
   const draft = selected ?? (open ? { id: open.id, quantities: open.quantities ?? {}, items: open.items ?? [], paid: false } : undefined);
   const number = draft ? (data?.openBills.find((bill) => bill.id === draft.id)?.number ?? data?.bills.find((bill) => bill.id === draft.id)?.number ?? null) : null;
-  return { quantities: draft?.quantities ?? {}, paid: draft?.paid ?? false, number, hasDraft: Boolean(draft), items: draft?.items ?? [], activeId: draft?.id, openBills,
-    setQuantities: (q: Quantities) => { if (!selected && open) selectBill(shopType, open.id); setBill(shopType, q); }, markPaid,
+  const quantities = draft?.quantities ?? {};
+  const setQuantities = (q: Quantities) => { if (!selected && open) selectBill(shopType, open.id); setBill(shopType, q); };
+  const takeaway = (quantities[TAKEAWAY_ID] ?? 0) > 0;
+  return { quantities, paid: draft?.paid ?? false, number, hasDraft: Boolean(draft), items: draft?.items ?? [], activeId: draft?.id, openBills,
+    setQuantities, markPaid, takeaway,
+    /** Dine in removes the charge line; takeaway adds it as the last line of the bill. */
+    setTakeaway: (on: boolean) => { if (on !== takeaway) setQuantities(on ? { ...quantities, [TAKEAWAY_ID]: 1 } : Object.fromEntries(Object.entries(quantities).filter(([key]) => key !== TAKEAWAY_ID))); },
     newBill: () => newBill(shopType), selectBill: (id: string) => selectBill(shopType, id), cancelOpen: () => { if (draft && !draft.paid) cancelOpen(shopType, draft.id); } };
 }
 

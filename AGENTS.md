@@ -39,6 +39,8 @@ use the editor.
 - Never hard-delete bills or expenses: the Repo interface has no delete, grants exclude DELETE and a trigger blocks it; cancel/void instead, and keep supabase/tests/day7_rules.sql passing when the schema changes.
 - Snapshot cost and missing-price identity into the paid bill at payment so past profit never depends on current buy prices.
 - Keep shop pages as unnested routes under src/routes/_authenticated/ so each renders independently behind sign-in; hidden shop types stay as template data via visibleShopTypes.
+- The café is its own shop type (defaultShopType) whose template in src/data/shopTemplates.ts holds the menu with category, emoji and photo link; Home (/shop/$type) is the billing screen and the older templates stay only as hidden data and test fixtures, so earlier tests and trial records are untouched.
+- Model the takeaway charge as a fixed last ticket line (src/lib/takeaway.ts) rather than a bill column, so the cart total, the UPI QR amount and the paid snapshot can never disagree.
 - Read live items from the owner catalog; archive and grid visibility are separate, while open tickets and paid bills retain item snapshots so catalog changes never erase bill lines.
 - Use dnd-kit pointer and keyboard sensors for grid sorting with move buttons as a touch-accessible alternative.
 - Hydrate the persistent auth session in the client-only gate rather than interpreting a getUser network failure as logout; database policies remain the authority for every private request.

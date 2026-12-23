@@ -31,7 +31,7 @@
 
 @theme inline {
   --font-sans: "Figtree", system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-display: "Chewy", "Figtree", system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -47,6 +47,11 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-profit-positive: var(--profit-positive);
+  --color-brand-pink: var(--brand-pink);
+  --color-brand-yellow: var(--brand-yellow);
+  --color-brand-green: var(--brand-green);
+  --color-brand-blue: var(--brand-blue);
+  --color-paper: var(--paper);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -76,47 +81,54 @@
 }
 
 :root {
+  /* Manju Softy Café: a chalkboard menu board with cream lettering and four chalk accents. */
+  color-scheme: dark;
   --radius: 1rem;
-  --background: oklch(0.985 0.004 85);
-  --foreground: oklch(0.22 0.02 60);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.02 60);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.02 60);
-  --primary: oklch(0.55 0.15 160);
-  --profit-positive: oklch(0.48 0.15 150);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.955 0.01 85);
-  --secondary-foreground: oklch(0.3 0.02 60);
-  --muted: oklch(0.955 0.01 85);
-  --muted-foreground: oklch(0.52 0.02 60);
-  --accent: oklch(0.94 0.05 160);
-  --accent-foreground: oklch(0.38 0.11 160);
-  --destructive: oklch(0.577 0.22 27);
-  --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.92 0.008 85);
-  --input: oklch(0.9 0.01 85);
-  --ring: oklch(0.55 0.15 160);
-  --tile-barber-bg: oklch(0.94 0.045 250);
-  --tile-barber-fg: oklch(0.45 0.15 255);
-  --tile-restaurant-bg: oklch(0.94 0.06 50);
-  --tile-restaurant-fg: oklch(0.55 0.17 40);
-  --tile-snacks-bg: oklch(0.94 0.05 350);
-  --tile-snacks-fg: oklch(0.55 0.18 355);
-  --shadow-soft: 0 1px 2px oklch(0.3 0.02 60 / 6%), 0 8px 24px -12px oklch(0.3 0.02 60 / 18%);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --background: oklch(0.275 0.02 175);
+  --foreground: oklch(0.969 0.034 86.3);
+  --card: oklch(0.325 0.022 173);
+  --card-foreground: oklch(0.969 0.034 86.3);
+  --popover: oklch(0.325 0.022 173);
+  --popover-foreground: oklch(0.969 0.034 86.3);
+  --brand-pink: oklch(0.822 0.11 342.7);
+  --brand-yellow: oklch(0.917 0.155 98);
+  --brand-green: oklch(0.893 0.188 127.8);
+  --brand-blue: oklch(0.81 0.115 217.6);
+  --paper: oklch(1 0 0);
+  --primary: var(--brand-pink);
+  --profit-positive: var(--brand-green);
+  --primary-foreground: oklch(0.2 0.02 175);
+  --secondary: oklch(0.4 0.024 173);
+  --secondary-foreground: oklch(0.969 0.034 86.3);
+  --muted: oklch(0.37 0.022 173);
+  --muted-foreground: oklch(0.83 0.03 90);
+  --accent: oklch(0.42 0.03 170);
+  --accent-foreground: var(--brand-yellow);
+  --destructive: oklch(0.76 0.15 22);
+  --destructive-foreground: oklch(0.2 0.02 175);
+  --border: oklch(0.969 0.034 86.3 / 22%);
+  --input: oklch(0.969 0.034 86.3 / 38%);
+  --ring: var(--brand-yellow);
+  --tile-barber-bg: oklch(0.81 0.115 217.6 / 18%);
+  --tile-barber-fg: var(--brand-blue);
+  --tile-restaurant-bg: oklch(0.917 0.155 98 / 18%);
+  --tile-restaurant-fg: var(--brand-yellow);
+  --tile-snacks-bg: oklch(0.822 0.11 342.7 / 18%);
+  --tile-snacks-fg: var(--brand-pink);
+  --shadow-soft: 0 1px 2px oklch(0 0 0 / 30%), 0 10px 24px -14px oklch(0 0 0 / 60%);
+  --chart-1: var(--brand-pink);
+  --chart-2: var(--brand-yellow);
+  --chart-3: var(--brand-green);
+  --chart-4: var(--brand-blue);
+  --chart-5: oklch(0.969 0.034 86.3);
+  --sidebar: oklch(0.325 0.022 173);
+  --sidebar-foreground: oklch(0.969 0.034 86.3);
+  --sidebar-primary: var(--brand-pink);
+  --sidebar-primary-foreground: oklch(0.2 0.02 175);
+  --sidebar-accent: oklch(0.42 0.03 170);
+  --sidebar-accent-foreground: var(--brand-yellow);
+  --sidebar-border: oklch(0.969 0.034 86.3 / 22%);
+  --sidebar-ring: var(--brand-yellow);
 }
 
 .dark {
@@ -168,12 +180,18 @@
 
 @layer base {
   html { font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
-  .font-display { font-family: var(--font-display); }
+  /* Chalk dust: soft light patches on the board. */
+  body {
+    background-image: radial-gradient(ellipse at 15% 0%, oklch(1 0 0 / 6%), transparent 55%), radial-gradient(ellipse at 95% 100%, oklch(1 0 0 / 4%), transparent 50%);
+    background-attachment: fixed;
+  }
 }
+/* Hand-lettered headings. Chewy has one weight, so bold utilities must not fake a heavier one. */
+h1, h2, .font-display { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.02em; }
 @utility shadow-soft { box-shadow: var(--shadow-soft); }
 .tile { box-shadow: var(--shadow-soft); min-height: 7rem; transition: transform .15s ease; animation: rise .4s ease both; }
 .tile:active { transform: scale(0.97); }
 .tile-barber { background: var(--tile-barber-bg); color: var(--tile-barber-fg); }
 .tile-restaurant { background: var(--tile-restaurant-bg); color: var(--tile-restaurant-fg); }
-.tile-snacks { background: var(--tile-snacks-bg); color: var(--tile-snacks-fg); }
+.tile-snacks, .tile-manju { background: var(--tile-snacks-bg); color: var(--tile-snacks-fg); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

@@ -4,7 +4,7 @@ import { BillScreen } from "@/components/bill-screen";
 import { HistoryScreen } from "@/components/history-screen";
 import { SessionExpiryBoundary } from "@/components/session-expiry";
 import { getShopTemplate } from "@/data/shopTemplates";
-import { ItemsSection } from "@/routes/_authenticated/shop.$type";
+import { ItemsSection } from "@/components/shop-settings";
 import { createMemoryRepo, TestStore } from "@/test/memory-repo";
 
 type MockSession = { user: { id: string; email: string } };

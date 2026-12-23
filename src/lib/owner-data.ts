@@ -1,4 +1,5 @@
 import { todaySummary, type PaidBill } from "@/lib/paid-history";
+import { TAKEAWAY_NAME } from "@/lib/takeaway";
 
 export type BuyPrices = Record<string, number>;
 export const categories = ["Milk", "Sugar", "Electricity", "Rent", "Salary", "Other"] as const;
@@ -64,6 +65,7 @@ export function topItemsToday(bills: PaidBill[], now: Date) {
   const items = new Map<string, { name: string; quantity: number; sales: number }>();
   for (const bill of todaySummary(bills, now).bills) {
     for (const line of bill.items) {
+      if (line.name === TAKEAWAY_NAME) continue; // a charge, not a menu item
       const item = items.get(line.name) ?? { name: line.name, quantity: 0, sales: 0 };
       item.quantity += line.quantity;
       item.sales += line.quantity * line.price;
