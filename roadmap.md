@@ -5,6 +5,7 @@
 - [x] Home is the billing counter; Checkout asks Dine in or Takeaway (₹10 charge line), then UPI QR, Mark as paid, Start new bill.
 - [x] Earlier features kept: sign-in, manage items, open bills, bill numbers, cancel, history search, profit and expenses, copy summary, cloud saving status.
 - [x] Tests for dine in, takeaway, menu items and prices, bill numbers and cancelled bills (64 pass).
+- [x] Home shows the whole menu in sections with jump buttons; the bill panel is replaced by a cart bar with an item count (66 tests pass).
 - [ ] Signed-in screens (bottom navigation, Settings, History, Profit) checked on a real phone by the owner: no test account is available to sign in from here.
 
 # Day 9

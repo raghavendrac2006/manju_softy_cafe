@@ -1,3 +1,4 @@
+import { fireEvent, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { CloudStoreProvider, useExpenses } from "@/lib/cloud-store";
 import { PermanentError, type CloudExpense, type Op, type Repo, type Snapshot } from "@/lib/cloud-repo";
@@ -92,3 +93,7 @@ export function OwnerWithStore({ bills, shopName = "Raghu Snacks" }: { bills: Pa
   return <OwnerScreen shopType="snacks" shopName={shopName} bills={bills} onEdit={() => {}}
     expenses={expenses} expenseNames={names} onAddExpense={addExpense} onVoidExpense={voidExpense} />;
 }
+
+/** The bill lines live in the cart sheet, opened from the cart button in the bottom bar. */
+export const openCart = () => fireEvent.click(screen.getByRole("button", { name: /^View cart/ }));
+export const closeCart = () => fireEvent.click(screen.getByRole("button", { name: "Close" }));

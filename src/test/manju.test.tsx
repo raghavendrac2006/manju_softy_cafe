@@ -5,7 +5,7 @@ import { BillScreen } from "@/components/bill-screen";
 import { QrScreen } from "@/components/qr-screen";
 import { defaultShopType, getVisibleShopTemplate, visibleShopTypes } from "@/data/shopTemplates";
 import { todaySummary } from "@/lib/paid-history";
-import { createMemoryRepo, TestStore } from "@/test/memory-repo";
+import { closeCart, createMemoryRepo, openCart, TestStore } from "@/test/memory-repo";
 
 // Expose the link the QR encodes, so the tests can read the exact amount in it.
 vi.mock("qrcode.react", () => ({ QRCodeSVG: ({ value }: { value: string }) => <svg role="img" aria-label="UPI payment QR code" data-value={value} /> }));
@@ -31,7 +31,6 @@ function Counter() {
   return qr ? <QrScreen template={cafe} shopName={cafe.name} upiId="manju@okbank" onBack={() => setQr(false)} onNewBill={() => setQr(false)} onOpenSettings={() => {}} />
     : <BillScreen template={cafe} shopName={cafe.name} onNext={() => setQr(true)} />;
 }
-const openTab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const add = (name: string, price: number) => fireEvent.click(screen.getByRole("button", { name: `Add ${name}, ₹${price}` }));
 const qrLink = () => screen.getByRole("img", { name: "UPI payment QR code" }).getAttribute("data-value") ?? "";
 
@@ -50,19 +49,28 @@ describe("Manju Softy Café menu", () => {
     expect(cafe.items.every((item) => item.imageUrl?.startsWith("https://") && item.emoji)).toBe(true);
   });
 
-  it("shows every item as a tile under its category tab", () => {
+  it("shows every item on the first screen, grouped under its section, without choosing a section first", () => {
     render(<TestStore><Counter /></TestStore>);
-    expect(screen.getAllByRole("tab").filter((tab) => tab.closest("[aria-label='Menu categories']")).map((tab) => tab.textContent)).toEqual(Object.keys(menu));
     for (const [category, rows] of Object.entries(menu)) {
-      openTab(category);
-      const panel = screen.getByRole("tabpanel", { name: category });
-      expect(within(panel).getAllByRole("button").map((tile) => tile.getAttribute("aria-label"))).toEqual(rows.map(([name, price]) => `Add ${name}, ₹${price}`));
+      const section = screen.getByRole("region", { name: category });
+      expect(within(section).getByRole("heading", { name: category })).toBeInTheDocument();
+      expect(within(section).getAllByRole("button").map((tile) => tile.getAttribute("aria-label"))).toEqual(rows.map(([name, price]) => `Add ${name}, ₹${price}`));
     }
+  });
+
+  it("tapping a section button takes you to that section", () => {
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) { scrolled.push(this.getAttribute("aria-label") ?? ""); };
+    render(<TestStore><Counter /></TestStore>);
+    const jumps = within(screen.getByRole("navigation", { name: "Menu categories" })).getAllByRole("button");
+    expect(jumps.map((button) => button.textContent)).toEqual(Object.keys(menu));
+    fireEvent.click(screen.getByRole("button", { name: "Momos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Special Treats" }));
+    expect(scrolled).toEqual(["Momos", "Special Treats"]);
   });
 
   it("lists the Special Treats with their prices", () => {
     render(<TestStore><Counter /></TestStore>);
-    openTab("Special Treats");
     expect(screen.getByRole("button", { name: "Add Waffle + Ice Cream, ₹79" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add Brownie + Ice Cream, ₹79" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add Sundae Ice Cream, ₹45" })).toBeInTheDocument();
@@ -72,7 +80,6 @@ describe("Manju Softy Café menu", () => {
 describe("Dine in or Takeaway", () => {
   it("dine in adds no charge to the total or the QR", () => {
     render(<TestStore><Counter /></TestStore>);
-    openTab("Coffee & Tea");
     add("Tea", 15); add("Tea", 15);
     expect(screen.getByLabelText("Bill total")).toHaveTextContent(/^₹30$/);
     fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
@@ -86,7 +93,6 @@ describe("Dine in or Takeaway", () => {
   it("takeaway adds ₹10 as the last bill line, to the total and to the QR", async () => {
     const repo = createMemoryRepo();
     render(<TestStore repo={repo}><Counter /></TestStore>);
-    openTab("Momos");
     add("Veg Momos", 65);
     fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
     fireEvent.click(screen.getByRole("button", { name: "Takeaway +₹10" }));
@@ -95,8 +101,9 @@ describe("Dine in or Takeaway", () => {
 
     // Back to the same bill: the charge stays the last line when more items are added.
     fireEvent.click(screen.getByRole("button", { name: "Back to items" }));
+    openCart();
     expect(screen.getByLabelText("Takeaway charge line total")).toHaveTextContent(/^₹10$/);
-    openTab("Momos");
+    closeCart();
     add("Paneer Momos", 75);
     expect(screen.getByLabelText("Bill total")).toHaveTextContent(/^₹150$/);
     fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
@@ -110,7 +117,6 @@ describe("Dine in or Takeaway", () => {
 
   it("choosing dine in after takeaway removes the charge again", () => {
     render(<TestStore><Counter /></TestStore>);
-    openTab("Popcorn");
     add("Popcorn", 25);
     fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
     fireEvent.click(screen.getByRole("button", { name: "Takeaway +₹10" }));
@@ -127,7 +133,6 @@ describe("Bill numbers and cancelled bills", () => {
     const repo = createMemoryRepo();
     render(<TestStore repo={repo}><Counter /></TestStore>);
     for (const number of ["0001", "0002", "0003"]) {
-      openTab("Coffee & Tea");
       add("Coffee", 20);
       await waitFor(() => expect(screen.getByLabelText("Bill number")).toHaveTextContent(number));
       fireEvent.click(screen.getByRole("button", { name: "Checkout" }));

@@ -8,7 +8,7 @@ import { OwnerScreen } from "@/components/owner-screen";
 import { getShopTemplate } from "@/data/shopTemplates";
 import { applyOp, useBill, useCatalog } from "@/lib/cloud-store";
 import { gridItems, matchingExpenseNames, templateCatalog } from "@/lib/item-catalog";
-import { createMemoryRepo, emptySnapshot, TestStore } from "@/test/memory-repo";
+import { closeCart, createMemoryRepo, emptySnapshot, openCart, TestStore } from "@/test/memory-repo";
 
 const template = getShopTemplate("snacks");
 if (!template) throw new Error("Missing ice cream template");
@@ -50,9 +50,12 @@ describe("Day 8 billing rules", () => {
     fireEvent.click(screen.getByRole("tab", { name: "#0001 ₹20" }));
     expect(screen.getByLabelText("Bill number")).toHaveTextContent("0001");
     expect(screen.getByLabelText("Bill total")).toHaveTextContent(/^₹20$/);
+    openCart();
     expect(screen.getByLabelText("Samosa quantity")).toHaveTextContent("1");
+    closeCart();
     fireEvent.click(screen.getByRole("tab", { name: "#0002 ₹40" }));
     expect(screen.getByLabelText("Bill number")).toHaveTextContent("0002");
+    openCart();
     expect(screen.getByLabelText("Vanilla Cone quantity")).toHaveTextContent("1");
     expect(repo.db.bills.map((bill) => bill.number)).toEqual([1, 2]);
   });
@@ -76,6 +79,7 @@ describe("Day 8 billing rules", () => {
     const repo = createMemoryRepo();
     const first = render(<TestStore repo={repo}><Flow /></TestStore>);
     fireEvent.click(screen.getByRole("button", { name: "Add Samosa, ₹20" }));
+    openCart();
     fireEvent.click(screen.getByRole("button", { name: "Add one Samosa" }));
     await waitFor(() => expect(repo.db.tickets?.[repo.db.bills[0]?.id ?? ""]?.quantities).toEqual({ samosa: 2 }));
     first.unmount();
@@ -105,6 +109,7 @@ describe("Day 8 billing rules", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add Samosa, ₹20" }));
     await waitFor(() => expect(screen.getByLabelText("Bill number")).toHaveTextContent("0001"));
     vi.spyOn(window, "confirm").mockReturnValue(true);
+    openCart();
     fireEvent.click(screen.getByRole("button", { name: "Cancel bill" }));
     expect(screen.getByLabelText("Bill total")).toHaveTextContent(/^₹0$/);
     await waitFor(() => expect(repo.db.bills[0]).toMatchObject({ status: "cancelled", number: 1, total: 20 }));

@@ -5,7 +5,7 @@ import { HistoryScreen } from "@/components/history-screen";
 import { SessionExpiryBoundary } from "@/components/session-expiry";
 import { getShopTemplate } from "@/data/shopTemplates";
 import { ItemsSection } from "@/components/shop-settings";
-import { createMemoryRepo, TestStore } from "@/test/memory-repo";
+import { createMemoryRepo, openCart, TestStore } from "@/test/memory-repo";
 
 type MockSession = { user: { id: string; email: string } };
 const auth = vi.hoisted(() => ({
@@ -58,6 +58,7 @@ describe("Day 9 session recovery", () => {
 
     expect(screen.getByLabelText("Bill number")).toHaveTextContent("0002");
     expect(screen.getByLabelText("Bill total")).toHaveTextContent(/^₹40$/);
+    openCart();
     expect(screen.getByLabelText("Vanilla Cone quantity")).toHaveTextContent("1");
     expect(repo.db.bills).toHaveLength(2);
     expect(repo.db.bills.map((bill) => bill.number)).toEqual([1, 2]);
